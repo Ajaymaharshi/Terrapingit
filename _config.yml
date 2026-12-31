@@ -1,0 +1,14 @@
+title: TerrapinGit
+description: A TortoiseGit-style Git client for macOS on Apple Silicon
+theme: jekyll-theme-primer
+
+# Keep build output and source code out of the published site
+exclude:
+  - target/
+  - dist/
+  - src/
+  - swift/
+  - macos/
+  - Cargo.toml
+  - Cargo.lock
+  - build-macos.sh

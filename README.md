@@ -1,152 +1,222 @@
-# TerrapinGit
+<p align="center">
+  <img src="assets/icon.png" alt="TerrapinGit icon" width="128" height="128">
+</p>
 
-A TortoiseGit-style Git client for **macOS on Apple Silicon**, written in Rust.
+<h1 align="center">TerrapinGit</h1>
 
-The dialogs follow TortoiseGit for Windows: the same layouts, group boxes, field names, `Check: All None …` links, status colours, log graph and ref labels, OK/Cancel/Help buttons, and the same "Git Command Progress" window. If you know TortoiseGit you already know how to use it, and the [TortoiseGit manual](https://tortoisegit.org/docs/tortoisegit/) applies (the Help buttons open it).
+<p align="center">
+  A TortoiseGit-style Git client for macOS on Apple Silicon, written in Rust and Swift.
+</p>
 
-## Build and install (on your Mac)
+<p align="center">
+  <img src="screenshots/log.png" alt="Show log dialog with commit graph, ref labels, commit details and changed files" width="880">
+</p>
 
-Requirements: macOS 11+, Apple Silicon, [Rust](https://rustup.rs), and the Xcode Command Line Tools (`xcode-select --install`), which provide `swiftc` and git. Full Xcode is not needed.
+TerrapinGit brings TortoiseGit's dialogs to the Mac: the same layouts, field names, status colours, log graph and "Git Command Progress" window, adjusted to look and behave like a native macOS app. It adds overlay icons and a context menu to Finder, and accepts the same commands as `TortoiseGitProc.exe` from the terminal.
+
+If you have used TortoiseGit or TortoiseSVN on Windows, you already know how to use it. The [TortoiseGit manual](https://tortoisegit.org/docs/tortoisegit/) applies, and the Help buttons open it.
+
+## Contents
+
+- [Screenshots](#screenshots)
+- [Requirements](#requirements)
+- [Build and install](#build-and-install)
+- [Usage](#usage)
+- [Commands](#commands)
+- [Conflicts](#conflicts)
+- [Architecture](#architecture)
+- [Development](#development)
+- [Known limitations](#known-limitations)
+
+## Screenshots
+
+| Commit | Diff |
+|---|---|
+| ![Commit dialog with a checkable file list and lines added and removed](screenshots/commit.png) | ![Side-by-side diff with inline word highlights](screenshots/diff.png) |
+| **Edit conflicts** | **Blame** |
+| ![Conflict editor showing theirs, mine and merged panes](screenshots/conflicts.png) | ![Blame view with revision, author and date per line](screenshots/blame.png) |
+| **Launcher** (Dock / Launchpad) | **Repo-browser** |
+| ![Launcher listing TortoiseGit commands for a chosen folder](screenshots/menu.png) | ![Repository browser with folder tree and file contents](screenshots/repobrowser.png) |
+
+More in [`screenshots/`](screenshots/): pull, push, clone, check for modifications, export, statistics, settings and the progress window.
+
+## Requirements
+
+- macOS 11 or later on Apple Silicon (`--universal` also builds for Intel)
+- [Rust](https://rustup.rs)
+- Xcode Command Line Tools, for `swiftc` and `git`: `xcode-select --install`
+
+Full Xcode is not needed.
+
+## Build and install
 
 ```bash
-cd terrapingit
+git clone https://github.com/ajaymaharshi/TerrapinGit.git
+cd TerrapinGit
 ./build-macos.sh --install
 ```
 
-This will:
+The script:
 
-1. build the Rust app and the two Swift parts for arm64 (`--universal` adds Intel),
-2. assemble and code-sign `dist/TerrapinGit.app` (ad-hoc by default) and create `dist/TerrapinGit.dmg`,
-3. copy the app to `/Applications`, start the status agent (a LaunchAgent), register and enable the Finder extension, and link `terrapingit` into `/usr/local/bin`.
+1. builds the Rust app and the two Swift components for arm64,
+2. assembles and code-signs `dist/TerrapinGit.app` (ad-hoc by default) and creates `dist/TerrapinGit.dmg`,
+3. with `--install`: copies the app to `/Applications`, starts the status agent as a LaunchAgent, registers the Finder extension and links `terrapingit` into `/usr/local/bin`.
 
-Without `--install`, it only builds the `.app` and `.dmg`. If macOS doesn't turn the extension on by itself, enable **TerrapinGit** in System Settings › General › Login Items & Extensions › Extensions, then run `killall Finder`.
+| Option | Effect |
+|---|---|
+| *(none)* | Build `dist/TerrapinGit.app` and `dist/TerrapinGit.dmg` only |
+| `--install` | Also install and set up Finder integration |
+| `--universal` | Build arm64 and x86_64 binaries |
+| `--no-swift` | Rust-only build; Finder integration uses Automator Quick Actions instead of the extension |
 
-To sign with your Apple Developer certificate: `SIGN_IDENTITY="Developer ID Application: …" ./build-macos.sh --install`. `--no-swift` builds a Rust-only app that uses Automator Quick Actions instead of the extension.
+To sign with an Apple Developer certificate:
 
-## How Rust and Swift fit together
-
-```
-TerrapinGit.app/Contents/
-├── MacOS/TerrapinGit          Swift launcher    – app entry point: terrapingit:// URLs,
-│                                                  folders dropped on the Dock icon, then
-│                                                  execs the Rust app
-├── MacOS/terrapingit-core     Rust              – every dialog, all git work, and the
-│                                                  status agent (`terrapingit agent`)
-└── PlugIns/TerrapinFinderSync.appex
-                               Swift extension   – Finder overlay icons + context menu
+```bash
+SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./build-macos.sh --install
 ```
 
-macOS only exposes Finder extensions and Apple-event handling (URL schemes, Dock drops) through Swift/Objective-C APIs, so those parts are Swift. Everything else is Rust.
+If the Finder extension does not turn on by itself, enable **TerrapinGit** in System Settings › General › Login Items & Extensions › Extensions, then run `killall Finder`.
 
-The Finder extension must run in Apple's App Sandbox, which stops it from running git or reading your repositories. So it asks the Rust **status agent** instead. The agent is a background process that listens only on `127.0.0.1:47823` and speaks one JSON line per request:
+## Usage
 
-| request | answer | used for |
-|---|---|---|
-| `{"op":"status","paths":[…]}` | `normal` / `modified` / `added` / `deleted` / `renamed` / `conflicted` / `unversioned` / `ignored` per path | overlay badges (folders roll up their contents, like TortoiseGit) |
-| `{"op":"info","paths":[p]}` | repository root and branch | building the context menu ("Git Commit -> main…") |
-| `{"op":"run","cmd":"commit","paths":[…]}` | opens the dialog | menu clicks |
+### Finder
 
-The agent caches `git status` per repository for 1.5 s, finds repositories by looking for `.git` (no process per folder), and only opens dialogs from a fixed allow-list (it refuses `exec`). If the agent isn't running, the extension starts it through the `terrapingit://agent` URL, and menu clicks fall back to `terrapingit://run?...`.
+Files and folders inside a working tree get overlay icons: green check, red `!`, blue `+`, grey `?` and so on. Right-click shows **Git Sync…**, **Git Commit -> "branch"…** and a **TerrapinGit ▸** submenu with the remaining commands. Outside a repository the menu offers **Git Clone…** and **Git Create repository here…**.
 
-## Using it
+A TerrapinGit button can be added to the Finder toolbar via View › Customize Toolbar. Settings › Finder Integration shows whether the extension and the agent are running.
 
-**From Finder:** files and folders inside working trees get TortoiseGit-style overlay icons (green check, red !, blue +, grey ?, …). Right-click shows **Git Sync…**, **Git Commit -> "branch"…** and a **TerrapinGit ▸** submenu with the rest, as in Explorer. Outside a repository you get **Git Clone…** and **Git Create repository here…**. You can also add a TerrapinGit button to the Finder toolbar (View › Customize Toolbar). Settings › Finder Integration shows whether the extension and agent are running.
+### Dock and Launchpad
 
-**From the Dock / Launchpad:** opens a launcher that reproduces TortoiseGit's context menu. Pick or drop a folder, then click a command.
+Opening the app shows a launcher that mirrors TortoiseGit's context menu. Pick or drop a folder, then choose a command.
 
-**From the terminal:** same commands as `TortoiseGitProc.exe`. Both syntaxes work:
+### Terminal
+
+Both TerrapinGit and `TortoiseGitProc` syntax are accepted:
 
 ```bash
 terrapingit commit ~/src/project
 terrapingit log ~/src/project/README.md --all
 terrapingit diff ~/src/project/src/main.rs --rev1 HEAD~3
 terrapingit /command:pull /path:"/Users/me/src/project"
-terrapingit exec ~/src/project -- gc --aggressive     # any git command in the progress window
+terrapingit exec ~/src/project -- gc --aggressive   # any git command, shown in the progress window
 terrapingit help
 ```
 
-## Dialogs
+### Credentials
 
-| TortoiseGit | TerrapinGit command | Notes |
+Git and SSH prompts (username, password, token, passphrase, host-key confirmation) appear in a TerrapinGit prompt window, as with TortoiseGit's askpass. To have macOS remember them, choose **osxkeychain** in Settings › Git › Credential. SSH uses your OpenSSH keys in `~/.ssh` and the ssh-agent.
+
+## Commands
+
+| TortoiseGit | Command | Notes |
 |---|---|---|
-| Git Commit | `commit` | checkable file list, Lines added/removed, Amend, Set author/date, Signed-off-by, Recent messages, new branch, **Commit / Commit & Push** split button |
-| Show log | `log` | graph, Actions column, colour ref labels, text filter and From/To date range, message pane, changed files, All Branches / First parent, Statistics; right-click a commit: compare with working tree, unified diff, browse repository, switch, branch/tag here, reset soft/mixed/hard, revert, cherry-pick, merge, export, create patch, copy SHA-1; right-click a file: compare, unified diff, blame, open / save this revision, revert to this revision |
-| Diff / TortoiseGitMerge | `diff` | side-by-side with inline word highlights, locator bar, next/previous difference (F7 / Shift+F7), ignore whitespace; select two files to compare them with each other; optional external tool (FileMerge, VS Code, Beyond Compare, Kaleidoscope, Meld) |
-| Check for modifications | `repostatus` | with the same right-click menu as the commit list |
-| Clone | `clone` | URL history, Depth, Recursive, Bare, No Checkout, Branch, Origin name, LFS |
-| Pull / Fetch / Push | `pull` `fetch` `push` | Remote / Arbitrary URL, Squash, No FF, FF only, Rebase, AutoStash, Prune, Tags, Force (with lease), Set upstream, all branches/remotes, submodules |
-| Sync | `sync` | Pull/Fetch/Push menus, Out/In commits |
-| Switch/Checkout, Create Branch, Create Tag, Merge | `switch` `branch` `tag` `merge` | HEAD / Branch / Tag / Commit "Base On" picker |
-| Blame (TortoiseBlame) | `blame` | rev / author / date per line, coloured by age, grouped by commit; Blame previous revision, Back, Show changes, find (F3), ignore whitespace, detect moved lines |
-| Repo-browser | `repobrowser` | browse any branch, tag or commit: folder tree + contents; Open, Save as, Blame, Show log, Export folder |
-| Export | `export` | zip / tar.gz / tar of any revision or subfolder (`git archive`) |
-| Create patch / Apply patch | `createpatch` `applypatch` | pick files, save or copy the patch; apply with a clean-apply check, preview, 3-way merge, .rej files, or `git am` for mailbox patches |
-| Unified diff (TortoiseUDiff) | `udiff` | coloured unified diff of the working tree, a file, a commit or two revisions; Copy / Save as patch |
-| Diff with previous version | `prevdiff` | a file's last change, side by side |
-| Statistics | `statistics` | totals, commits by author, commits by week |
-| Submodule update | `subupdate` | `git submodule update --init --recursive` (TortoiseSVN's externals) |
-| Edit Conflicts (TortoiseMerge) | `conflicteditor` | Theirs / Mine / Merged for every conflict: Use theirs, Use mine, both in either order, Use base, or edit by hand; Next/Previous conflict (F7), Show base, Reload original conflict, **Save and Mark as Resolved**. Binary and modify/delete conflicts get Use mine / Use theirs |
-| Resolve conflict using 'theirs' / 'mine' | `resolvetheirs` `resolvemine` | takes one whole side (`git checkout --theirs/--ours` + `git add`, or `git rm` when that side deleted the file) |
-| Add, Revert, Resolve, Delete, Rename, Ignore, Clean up | `add` `revert` `resolve` `remove` `rename` `ignore` `cleanup` | Resolve warns when a file still contains conflict markers and offers Abort Merge / Rebase |
-| Stash Save / Pop / List | `stashsave` `stashpop` `stashapply` | |
-| Create repository here | `init` | bare option, initial branch |
-| Settings | `settings` | General, Dialogs 1, Colors, Finder Integration, Git (local/global user info, CRLF), Remote manager, Credential helper, Diff Viewer, Advanced |
+| Git Commit | `commit` | Checkable file list, lines added/removed, Amend, set author/date, Signed-off-by, recent messages, new branch, Commit / Commit & Push |
+| Show log | `log` | Graph, colour ref labels, text and date filters, All Branches / First parent; right-click for compare, reset, revert, cherry-pick, merge, branch/tag here, export, create patch |
+| Diff | `diff` | Side by side with word highlights, F7 / Shift+F7 navigation, ignore whitespace; optional external tool (FileMerge, VS Code, Beyond Compare, Kaleidoscope, Meld) |
+| Unified diff | `udiff` | Working tree, file, commit or two revisions; copy or save as patch |
+| Diff with previous version | `prevdiff` | A file's last change, side by side |
+| Check for modifications | `repostatus` | Same context menu as the commit list |
+| Clone | `clone` | URL history, depth, recursive, bare, no checkout, branch, origin name, LFS |
+| Pull / Fetch / Push | `pull` `fetch` `push` | Remote or arbitrary URL, squash, no-ff, ff-only, rebase, autostash, prune, tags, force with lease, set upstream |
+| Sync | `sync` | Pull/Fetch/Push menus, outgoing and incoming commits |
+| Switch, Branch, Tag, Merge | `switch` `branch` `tag` `merge` | HEAD / branch / tag / commit picker |
+| Blame | `blame` | Coloured by age, grouped by commit; blame previous revision, find (F3), detect moved lines |
+| Repo-browser | `repobrowser` | Any branch, tag or commit; open, save as, blame, log, export folder |
+| Export | `export` | zip, tar.gz or tar of any revision or subfolder |
+| Create / Apply patch | `createpatch` `applypatch` | Clean-apply check, preview, 3-way merge, `.rej` files, `git am` for mailbox patches |
+| Statistics | `statistics` | Totals, commits by author, commits by week |
+| Edit conflicts | `conflicteditor` | Theirs / Mine / Merged, use either side or both, use base, edit by hand, Save and Mark as Resolved |
+| Resolve using theirs / mine | `resolvetheirs` `resolvemine` | Takes one whole side |
+| Add, Revert, Resolve, Delete, Rename, Ignore, Clean up | `add` `revert` `resolve` `remove` `rename` `ignore` `cleanup` | Resolve warns if conflict markers remain |
+| Stash | `stashsave` `stashpop` `stashapply` | |
+| Submodule update | `subupdate` | `git submodule update --init --recursive` |
+| Create repository | `init` | Bare option, initial branch |
+| Settings | `settings` | General, Colors, Finder Integration, Git, Remotes, Credential helper, Diff Viewer, Advanced |
 | About | `about` | |
 
-Credentials: git and ssh prompts (username, password, token, passphrase, host-key yes/no) appear in a TerrapinGit prompt window, which works the way TortoiseGit's askpass does. To have macOS remember them, pick **osxkeychain** in Settings › Git › Credential.
-
-## TortoiseSVN feature map
+<details markdown="1">
+<summary>TortoiseSVN equivalents</summary>
 
 | TortoiseSVN | TerrapinGit |
 |---|---|
 | Checkout · Update · Commit | Clone · Pull (or Sync) · Commit |
-| Diff · Diff with previous version · Unified diff · compare two files | `diff` · `prevdiff` · `udiff` · `diff a b` |
+| Diff · Diff with previous version · Unified diff | `diff` · `prevdiff` · `udiff` |
 | Show log · Revision graph · Statistics | Show log (with graph) · Statistics |
-| Repo-browser · Blame · Check for modifications | the same |
-| Edit conflicts · Resolved · Resolve using theirs/mine | the same |
-| Update to revision · Switch · Branch/tag · Merge | Switch/Checkout to a commit · Switch · Create Branch / Tag · Merge |
-| Export · Create patch · Apply patch | the same |
-| Rename · Delete (keep local) · Revert · Add · Ignore · Clean up | the same |
+| Repo-browser · Blame · Check for modifications | Same |
+| Edit conflicts · Resolved · Resolve using theirs/mine | Same |
+| Update to revision · Switch · Branch/tag · Merge | Switch to a commit · Switch · Create Branch / Tag · Merge |
+| Export · Create patch · Apply patch | Same |
 | Shelve / Unshelve | Stash Save / Pop / List |
 | Relocate | Settings › Remote (change a remote's URL) |
 | Externals | Submodule Update |
-| Get lock / Release lock, Properties, Changelists | no direct Git equivalent (not included) |
+| Lock, Properties, Changelists | No Git equivalent; not included |
+
+</details>
 
 ## Conflicts
 
-Conflicts work as in TortoiseSVN / TortoiseGit:
+- When a pull, merge, rebase, cherry-pick, revert or stash pop stops on conflicts, the progress window lists the conflicted files with **Resolve…** and **Abort** buttons.
+- Conflicted files are shown in red with a yellow `!` badge. Double-click one, or right-click › **Edit conflicts**, to open the conflict editor.
+- "Mine" always means your side. Git swaps *ours* and *theirs* during a rebase; TerrapinGit swaps them back, as TortoiseGit does.
+- Commit is blocked while conflicts remain. After the last one is resolved, you are offered **Commit…** or **Continue Rebase / Cherry-pick / Revert**.
 
-- When a pull, merge, rebase, cherry-pick, revert or stash pop stops on conflicts, the progress window lists the conflicted files (click one to edit it) with **Resolve...** and **Abort Merge/Rebase/...** buttons.
-- Conflicted files are red with a yellow "!" badge. Double-click one in any file list, or right-click › **Edit conflicts**, to open the conflict editor. Finder shows **Edit conflicts**, **Resolve conflict using 'theirs' / 'mine'** and **Resolved...** at the top of the menu for a conflicted file.
-- "Mine" is always your side. During a rebase git swaps *ours* and *theirs*; TerrapinGit swaps them back, as TortoiseGit does.
-- Commit is blocked while conflicts remain. Once the last one is resolved you're offered **Commit...** (merge) or **Continue Rebase / Cherry-pick / Revert**.
-
-## Differences from TortoiseGit on Windows
-
-- macOS allows only one Finder Sync extension per folder. If Dropbox, OneDrive, Google Drive or a similar app already badges a folder, Finder shows that app's icons there.
-- Finder Sync extensions can't add custom columns, so there's no equivalent of TortoiseGit's Explorer status columns.
-- An ad-hoc signed build works on your own Mac. To give the app to other people you need a Developer ID certificate and notarization.
-- Not implemented yet (TortoiseGit extras with no TortoiseSVN counterpart): Rebase dialog, Bisect, Submodule add/sync dialogs, Reflog view, SVN bridge.
-- PuTTY options are left out because macOS uses OpenSSH keys from `~/.ssh` and the ssh-agent.
-- The dialogs keep TortoiseGit's layouts but look and behave like a Mac app, following Apple's interface guidelines (via the [apple-design skill](https://github.com/emilkowalski/skills)): the system font (SF) with Apple's size-specific tracking, macOS system colours, white push buttons with the blue default button on the right and a round Help button at the bottom left, blue-filled checkboxes and radio buttons, Finder-style striped lists, and controls that react the moment they are pressed. Animations are short and turn off when *Reduce Motion* is on; borders and text get stronger with *Increase Contrast* (System Settings › Accessibility › Display). A font file set in Settings › General replaces the system font. Away from macOS the embedded Figtree font (SIL OFL, `assets/fonts/`) is used instead.
-
-## Project layout
+## Architecture
 
 ```
-src/main.rs              command-line parsing (TortoiseGitProc syntax), window setup
-src/agent.rs             status agent for the Finder extension (localhost JSON protocol)
-src/git.rs               git CLI wrapper: status, log, refs, numstat, config
-src/style.rs             Windows dialog theme, group boxes, status badges, ref labels
-src/filelist.rs          checkable file list + context menu (commit/add/revert/status)
-src/dialogs/*.rs         one module per dialog family (conflict.rs: Edit Conflicts,
-                         blame.rs, browser.rs: Repo-browser, patch.rs: Export / patches /
-                         unified diff, stats.rs: Statistics)
-swift/Launcher/          Swift app entry point (URL scheme, Dock drops, hands off to Rust)
-swift/FinderSync/        Swift Finder Sync extension (badges, menu, agent client)
-build-macos.sh           builds Rust + Swift, assembles, signs, makes the .dmg, installs
-macos/                   Info.plists and the extension's sandbox entitlements
+TerrapinGit.app/Contents/
+├── MacOS/TerrapinGit          Swift launcher: app entry point, terrapingit:// URLs,
+│                              folders dropped on the Dock icon; then execs the Rust app
+├── MacOS/terrapingit-core     Rust: every dialog, all git work, and the status agent
+└── PlugIns/TerrapinFinderSync.appex
+                               Swift Finder Sync extension: overlay icons, context menu
 ```
 
-`cargo test` runs eight tests: argument parsing, a real commit from a scratch repository (only the checked files end up in the commit), the agent's badge logic (modified, unversioned, ignored, folder roll-up, refusing disallowed commands), and conflict handling: marker parsing, and a real merge, rebase and modify/delete conflict resolved through the editor's model; plus blame, the repository listing, create/apply patch, export and the unified diff on a scratch repository.
+macOS exposes Finder extensions and Apple-event handling only through Swift and Objective-C, so those two parts are Swift. Everything else is Rust, with the UI built on [egui](https://github.com/emilk/egui).
 
-TerrapinGit is an independent project. It is not affiliated with the TortoiseGit team.
+The Finder extension runs in Apple's App Sandbox and cannot run git or read repositories. It queries a Rust **status agent** instead, which listens only on `127.0.0.1:47823` and handles one JSON line per request:
+
+| Request | Response | Used for |
+|---|---|---|
+| `{"op":"status","paths":[…]}` | `normal`, `modified`, `added`, `deleted`, `renamed`, `conflicted`, `unversioned` or `ignored` per path | Overlay badges; folders roll up their contents |
+| `{"op":"info","paths":[p]}` | Repository root and branch | Building the context menu |
+| `{"op":"run","cmd":"commit","paths":[…]}` | Opens the dialog | Menu clicks |
+
+The agent caches `git status` per repository for 1.5 s, locates repositories by looking for `.git`, and only opens dialogs from a fixed allow-list (it refuses `exec`). If the agent is not running, the extension starts it via `terrapingit://agent`, and menu clicks fall back to `terrapingit://run?…`.
+
+## Development
+
+```
+src/main.rs           command-line parsing (TortoiseGitProc syntax), window setup
+src/agent.rs          status agent for the Finder extension
+src/git.rs            git CLI wrapper: status, log, refs, numstat, config
+src/style.rs          theme, group boxes, status badges, ref labels
+src/filelist.rs       checkable file list and its context menu
+src/dialogs/          one module per dialog family
+swift/Launcher/       Swift app entry point
+swift/FinderSync/     Swift Finder Sync extension
+macos/                Info.plists and the extension's sandbox entitlements
+build-macos.sh        build, assemble, sign, package and install
+```
+
+```bash
+cargo test
+```
+
+Runs eight tests covering argument parsing, a real commit from a scratch repository, the agent's badge logic, conflict marker parsing and resolution of real merge, rebase and modify/delete conflicts, plus blame, repository listing, create/apply patch, export and unified diff.
+
+The UI also builds on Linux for development. Finder integration and the app bundle are macOS only.
+
+## Known limitations
+
+- macOS allows one Finder Sync extension per folder. Where Dropbox, OneDrive, Google Drive or similar already badge a folder, Finder shows their icons instead.
+- Finder Sync extensions cannot add custom columns, so there is no equivalent of TortoiseGit's Explorer status columns.
+- An ad-hoc signed build runs on the Mac that built it. Distributing it to others requires a Developer ID certificate and notarization.
+- Not yet implemented: Rebase dialog, Bisect, Submodule add/sync dialogs, Reflog view, SVN bridge.
+- PuTTY options are omitted; macOS uses OpenSSH.
+
+## Acknowledgements
+
+- Dialog design follows [TortoiseGit](https://tortoisegit.org/).
+- Bundled font: [Figtree](https://github.com/erikdkennedy/figtree), SIL Open Font License (`assets/fonts/figtree.LICENSE.txt`). The system font is used on macOS.
+
+TerrapinGit is an independent project and is not affiliated with the TortoiseGit team.

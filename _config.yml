@@ -1,6 +1,13 @@
 title: TerrapinGit
+tagline: Install guide and command reference for macOS
 description: A TortoiseGit-style Git client for macOS on Apple Silicon
 theme: jekyll-theme-primer
+url: https://ajaymaharshi.github.io
+baseurl: /Terrapingit
+lang: en
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
 
 # Keep build output and source code out of the published site
 exclude:

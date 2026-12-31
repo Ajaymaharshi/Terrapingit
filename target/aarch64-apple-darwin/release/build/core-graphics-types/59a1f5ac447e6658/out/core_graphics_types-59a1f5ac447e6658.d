@@ -1,9 +1,0 @@
-/Users/ajaymaharshi/Downloads/TerrapinGit 2/target/aarch64-apple-darwin/release/build/core-graphics-types/59a1f5ac447e6658/out/core_graphics_types-59a1f5ac447e6658.d: /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3/src/lib.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3/src/base.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3/src/geometry.rs
-
-/Users/ajaymaharshi/Downloads/TerrapinGit 2/target/aarch64-apple-darwin/release/build/core-graphics-types/59a1f5ac447e6658/out/libcore_graphics_types-59a1f5ac447e6658.rlib: /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3/src/lib.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3/src/base.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3/src/geometry.rs
-
-/Users/ajaymaharshi/Downloads/TerrapinGit 2/target/aarch64-apple-darwin/release/build/core-graphics-types/59a1f5ac447e6658/out/libcore_graphics_types-59a1f5ac447e6658.rmeta: /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3/src/lib.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3/src/base.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3/src/geometry.rs
-
-/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3/src/lib.rs:
-/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3/src/base.rs:
-/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core-graphics-types-0.1.3/src/geometry.rs:

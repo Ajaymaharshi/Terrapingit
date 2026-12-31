@@ -1,0 +1,8 @@
+# Cargo and build script output
+target/
+
+# Jekyll
+_site/
+.jekyll-cache/
+
+.DS_Store

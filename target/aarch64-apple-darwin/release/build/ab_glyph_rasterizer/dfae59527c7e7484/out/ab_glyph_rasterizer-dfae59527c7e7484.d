@@ -1,9 +1,0 @@
-/Users/ajaymaharshi/Downloads/TerrapinGit 2/target/aarch64-apple-darwin/release/build/ab_glyph_rasterizer/dfae59527c7e7484/out/ab_glyph_rasterizer-dfae59527c7e7484.d: /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ab_glyph_rasterizer-0.1.10/src/lib.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ab_glyph_rasterizer-0.1.10/src/geometry.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ab_glyph_rasterizer-0.1.10/src/raster.rs
-
-/Users/ajaymaharshi/Downloads/TerrapinGit 2/target/aarch64-apple-darwin/release/build/ab_glyph_rasterizer/dfae59527c7e7484/out/libab_glyph_rasterizer-dfae59527c7e7484.rlib: /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ab_glyph_rasterizer-0.1.10/src/lib.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ab_glyph_rasterizer-0.1.10/src/geometry.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ab_glyph_rasterizer-0.1.10/src/raster.rs
-
-/Users/ajaymaharshi/Downloads/TerrapinGit 2/target/aarch64-apple-darwin/release/build/ab_glyph_rasterizer/dfae59527c7e7484/out/libab_glyph_rasterizer-dfae59527c7e7484.rmeta: /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ab_glyph_rasterizer-0.1.10/src/lib.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ab_glyph_rasterizer-0.1.10/src/geometry.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ab_glyph_rasterizer-0.1.10/src/raster.rs
-
-/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ab_glyph_rasterizer-0.1.10/src/lib.rs:
-/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ab_glyph_rasterizer-0.1.10/src/geometry.rs:
-/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ab_glyph_rasterizer-0.1.10/src/raster.rs:

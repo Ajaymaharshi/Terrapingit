@@ -9,6 +9,11 @@
 </p>
 
 <p align="center">
+  <a href="https://terrapingit.in/">Website</a> ·
+  <a href="https://github.com/Ajaymaharshi/Terrapingit">Source</a>
+</p>
+
+<p align="center">
   <img src="screenshots/log.png" alt="Show log dialog with commit graph, ref labels, commit details and changed files" width="880">
 </p>
 
@@ -38,7 +43,7 @@ If you have used TortoiseGit or TortoiseSVN on Windows, you already know how to 
 | **Launcher** (Dock / Launchpad) | **Repo-browser** |
 | ![Launcher listing TortoiseGit commands for a chosen folder](screenshots/menu.png) | ![Repository browser with folder tree and file contents](screenshots/repobrowser.png) |
 
-More in [`screenshots/`](screenshots/): pull, push, clone, check for modifications, export, statistics, settings and the progress window.
+More in [`screenshots/`](https://github.com/Ajaymaharshi/Terrapingit/tree/main/screenshots): pull, push, clone, check for modifications, export, statistics, settings and the progress window.
 
 ## Requirements
 
@@ -51,8 +56,8 @@ Full Xcode is not needed.
 ## Build and install
 
 ```bash
-git clone https://github.com/ajaymaharshi/TerrapinGit.git
-cd TerrapinGit
+git clone https://github.com/Ajaymaharshi/Terrapingit.git
+cd Terrapingit
 ./build-macos.sh --install
 ```
 

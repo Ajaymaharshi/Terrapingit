@@ -123,7 +123,7 @@ impl FileList {
                 ui.set_min_height(ui.available_height());
                 let n = self.entries.len();
                 let table = TableBuilder::new(ui)
-                    .striped(false)
+                    .striped(true)
                     .resizable(true)
                     .sense(Sense::click())
                     .auto_shrink([false, false])
@@ -149,7 +149,7 @@ impl FileList {
                             let color = style::status_color(e.status);
                             row.col(|ui| {
                                 if self.checkboxes {
-                                    ui.checkbox(&mut self.checked[i], "");
+                                    crate::style::checkbox(ui, &mut self.checked[i], "");
                                     ui.add_space(-6.0);
                                 }
                                 style::status_icon(ui, Some(e.status));

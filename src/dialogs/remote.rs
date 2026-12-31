@@ -139,21 +139,21 @@ impl Dialog for CloneDlg {
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.checkbox(&mut self.depth_on, "Depth");
+                crate::style::checkbox(ui, &mut self.depth_on, "Depth");
                 ui.add_enabled(self.depth_on, TextEdit::singleline(&mut self.depth).desired_width(50.0));
                 ui.add_space(20.0);
-                ui.checkbox(&mut self.recursive, "Recursive");
-                ui.checkbox(&mut self.bare, "Clone into Bare Repo");
-                ui.checkbox(&mut self.no_checkout, "No Checkout");
+                crate::style::checkbox(ui, &mut self.recursive, "Recursive");
+                crate::style::checkbox(ui, &mut self.bare, "Clone into Bare Repo");
+                crate::style::checkbox(ui, &mut self.no_checkout, "No Checkout");
             });
             ui.horizontal(|ui| {
-                ui.checkbox(&mut self.branch_on, "Branch");
+                crate::style::checkbox(ui, &mut self.branch_on, "Branch");
                 ui.add_enabled(self.branch_on, TextEdit::singleline(&mut self.branch).desired_width(140.0));
                 ui.add_space(20.0);
-                ui.checkbox(&mut self.origin_on, "Origin Name");
+                crate::style::checkbox(ui, &mut self.origin_on, "Origin Name");
                 ui.add_enabled(self.origin_on, TextEdit::singleline(&mut self.origin).desired_width(110.0));
                 ui.add_space(20.0);
-                ui.checkbox(&mut self.lfs, "LFS");
+                crate::style::checkbox(ui, &mut self.lfs, "LFS");
             });
             ui.add_space(6.0);
             style::group_box(ui, "Authentication", |ui| {
@@ -284,13 +284,13 @@ impl Dialog for PullDlg {
             }
             style::group_box(ui, "Remote", |ui| {
                 egui::Grid::new("pull_g").num_columns(3).spacing([8.0, 8.0]).show(ui, |ui| {
-                    ui.radio_value(&mut self.use_url, false, "Remote");
+                    crate::style::radio_value(ui, &mut self.use_url, false, "Remote");
                     ui.add_enabled_ui(!self.use_url, |ui| combo(ui, "pull_remote", &mut self.remote, &self.remotes, 260.0));
                     if style::button(ui, "Manage").clicked() {
                         act = Action::Spawn(vec!["settings".into(), "--page".into(), "remote".into(), self.root.to_string_lossy().to_string()]);
                     }
                     ui.end_row();
-                    ui.radio_value(&mut self.use_url, true, "Arbitrary URL");
+                    crate::style::radio_value(ui, &mut self.use_url, true, "Arbitrary URL");
                     ui.add_enabled(self.use_url, TextEdit::singleline(&mut self.url).desired_width(260.0));
                     ui.end_row();
                     ui.label("Remote Branch:");
@@ -303,18 +303,18 @@ impl Dialog for PullDlg {
             style::group_box(ui, "Options", |ui| {
                 egui::Grid::new("pull_opts").num_columns(3).spacing([24.0, 6.0]).show(ui, |ui| {
                     if !self.fetch {
-                        ui.checkbox(&mut self.squash, "Squash");
-                        ui.checkbox(&mut self.no_commit, "No Commit");
-                        ui.checkbox(&mut self.no_ff, "No Fast Forward");
+                        crate::style::checkbox(ui, &mut self.squash, "Squash");
+                        crate::style::checkbox(ui, &mut self.no_commit, "No Commit");
+                        crate::style::checkbox(ui, &mut self.no_ff, "No Fast Forward");
                         ui.end_row();
-                        ui.checkbox(&mut self.ff_only, "Fast Forward Only");
-                        ui.checkbox(&mut self.rebase, "Launch Rebase");
-                        ui.checkbox(&mut self.autostash, "AutoStash");
+                        crate::style::checkbox(ui, &mut self.ff_only, "Fast Forward Only");
+                        crate::style::checkbox(ui, &mut self.rebase, "Launch Rebase");
+                        crate::style::checkbox(ui, &mut self.autostash, "AutoStash");
                         ui.end_row();
                     }
-                    ui.checkbox(&mut self.prune, "Prune");
+                    crate::style::checkbox(ui, &mut self.prune, "Prune");
                     ui.horizontal(|ui| {
-                        ui.checkbox(&mut self.depth_on, "Depth");
+                        crate::style::checkbox(ui, &mut self.depth_on, "Depth");
                         ui.add_enabled(self.depth_on, TextEdit::singleline(&mut self.depth).desired_width(40.0));
                     });
                     ui.horizontal(|ui| {
@@ -323,7 +323,7 @@ impl Dialog for PullDlg {
                     });
                     ui.end_row();
                     if !self.fetch {
-                        ui.checkbox(&mut self.signoff, "Add Signed-off-by");
+                        crate::style::checkbox(ui, &mut self.signoff, "Add Signed-off-by");
                         ui.end_row();
                     }
                 });
@@ -463,31 +463,31 @@ impl Dialog for PushDlg {
             });
             style::group_box(ui, "Destination", |ui| {
                 egui::Grid::new("push_dest").num_columns(3).spacing([8.0, 8.0]).show(ui, |ui| {
-                    ui.radio_value(&mut self.use_url, false, "Remote:");
+                    crate::style::radio_value(ui, &mut self.use_url, false, "Remote:");
                     ui.add_enabled_ui(!self.use_url, |ui| combo(ui, "push_remote", &mut self.remote, &self.remotes, 260.0));
                     if style::button(ui, "Manage").clicked() {
                         act = Action::Spawn(vec!["settings".into(), "--page".into(), "remote".into(), self.root.to_string_lossy().to_string()]);
                     }
                     ui.end_row();
-                    ui.radio_value(&mut self.use_url, true, "Arbitrary URL:");
+                    crate::style::radio_value(ui, &mut self.use_url, true, "Arbitrary URL:");
                     ui.add_enabled(self.use_url, TextEdit::singleline(&mut self.url).desired_width(260.0));
                     ui.end_row();
                 });
             });
             style::group_box(ui, "Options", |ui| {
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.force, "Force: May discard");
+                    crate::style::checkbox(ui, &mut self.force, "Force: May discard");
                     ui.add_enabled_ui(self.force, |ui| {
-                        ui.checkbox(&mut self.force_lease, "known changes");
+                        crate::style::checkbox(ui, &mut self.force_lease, "known changes");
                     });
                 });
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.tags, "Include Tags");
-                    ui.checkbox(&mut self.set_upstream, "Set upstream/track remote branch");
+                    crate::style::checkbox(ui, &mut self.tags, "Include Tags");
+                    crate::style::checkbox(ui, &mut self.set_upstream, "Set upstream/track remote branch");
                 });
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.all_branches, "Push all branches");
-                    ui.checkbox(&mut self.all_remotes, "Push to all remotes");
+                    crate::style::checkbox(ui, &mut self.all_branches, "Push all branches");
+                    crate::style::checkbox(ui, &mut self.all_remotes, "Push to all remotes");
                 });
                 ui.horizontal(|ui| {
                     ui.label("Recurse submodule:");
@@ -594,9 +594,6 @@ impl Dialog for SyncDlg {
     fn ui(&mut self, ui: &mut egui::Ui) -> Action {
         let mut act = Action::None;
         super::bottom_bar(ui, "sync_b", |ui| {
-            if style::button(ui, "Help").clicked() {
-                super::open_help(ui);
-            }
             if style::default_button(ui, "Close").clicked() {
                 act = Action::Close;
             }

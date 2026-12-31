@@ -1,161 +1,337 @@
-//! TerrapinGit's look: the TortoiseGit layouts with a clean, light theme
-//! (soft greys, gentle rounding, one blue accent) and a few helper widgets:
-//! sections, links, buttons, status icons, ref labels and table headers.
+//! TerrapinGit's look: TortoiseGit's layouts, drawn the way a Mac app is.
+//!
+//! Follows Apple's design guidance (the "apple-design" skill, distilled from
+//! WWDC's design talks): the system font with size-specific tracking, macOS
+//! system colours, controls that react on press rather than release, the
+//! default button on the right with a round Help button at the bottom left,
+//! Finder-style striped lists, and animation that respects the Reduce Motion
+//! and Increase Contrast accessibility settings.
 
 use crate::git::{FileStatus, RefKind, RefLabel};
 use egui::{Color32, FontData, FontDefinitions, FontFamily, FontId, Rect, Rounding, Stroke, TextStyle, Vec2};
+use std::sync::OnceLock;
 
-pub const DIALOG_BG: Color32 = Color32::from_rgb(246, 247, 249);
+// ---- macOS system colours (light appearance)
+/// windowBackgroundColor
+pub const DIALOG_BG: Color32 = Color32::from_rgb(0xec, 0xec, 0xec);
+/// controlBackgroundColor / textBackgroundColor
 pub const LIST_BG: Color32 = Color32::WHITE;
 pub const CARD_BG: Color32 = Color32::WHITE;
-pub const BORDER: Color32 = Color32::from_rgb(214, 218, 225);
-pub const ETCH: Color32 = Color32::from_rgb(228, 231, 236);
-pub const HEADER_BG: Color32 = Color32::from_rgb(248, 249, 251);
-pub const TEXT: Color32 = Color32::from_rgb(32, 36, 42);
-pub const MUTED: Color32 = Color32::from_rgb(105, 112, 122);
-pub const ACCENT: Color32 = Color32::from_rgb(37, 99, 235);
-pub const ACCENT_DARK: Color32 = Color32::from_rgb(29, 78, 216);
-pub const LINK: Color32 = ACCENT;
-pub const SEL_BG: Color32 = Color32::from_rgb(222, 235, 255);
-pub const RADIUS: f32 = 4.0;
+/// separatorColor (black at 10%) on white
+pub const BORDER: Color32 = Color32::from_rgb(0xe5, 0xe5, 0xe5);
+pub const ETCH: Color32 = BORDER;
+/// systemGray4: control edges, progress track
+pub const BORDER_CONTROL: Color32 = Color32::from_rgb(0xd1, 0xd1, 0xd6);
+pub const HEADER_BG: Color32 = Color32::WHITE;
+/// labelColor (black at 85%) and secondaryLabelColor
+pub const TEXT: Color32 = Color32::from_rgb(0x26, 0x26, 0x26);
+pub const MUTED: Color32 = Color32::from_rgb(0x6e, 0x6e, 0x73);
+/// systemBlue (controlAccentColor) and its pressed shade
+pub const ACCENT: Color32 = Color32::from_rgb(0x00, 0x7a, 0xff);
+pub const ACCENT_DARK: Color32 = Color32::from_rgb(0x00, 0x62, 0xcc);
+/// linkColor
+pub const LINK: Color32 = Color32::from_rgb(0x00, 0x68, 0xda);
+/// systemGreen / systemRed / systemOrange / systemPurple / systemGray
+pub const SUCCESS: Color32 = Color32::from_rgb(0x28, 0xcd, 0x41);
+pub const ERROR: Color32 = Color32::from_rgb(0xff, 0x3b, 0x30);
+pub const ORANGE: Color32 = Color32::from_rgb(0xff, 0x95, 0x00);
+pub const PURPLE: Color32 = Color32::from_rgb(0xaf, 0x52, 0xde);
+pub const GRAY: Color32 = Color32::from_rgb(0x8e, 0x8e, 0x93);
+/// The accessible (darker) variants, for coloured text on white
+pub const TEXT_SUCCESS: Color32 = Color32::from_rgb(0x24, 0x8a, 0x3d);
+pub const TEXT_ERROR: Color32 = Color32::from_rgb(0xd7, 0x00, 0x15);
+pub const TEXT_BLUE: Color32 = Color32::from_rgb(0x00, 0x40, 0xdd);
+pub const TEXT_PURPLE: Color32 = Color32::from_rgb(0x89, 0x44, 0xab);
+pub const TEXT_ORANGE: Color32 = Color32::from_rgb(0xc9, 0x34, 0x00);
+/// Tinted fills (system colour at ~15% over white)
+pub const ERROR_MUTED: Color32 = Color32::from_rgb(0xff, 0xe1, 0xdf);
+pub const SUCCESS_MUTED: Color32 = Color32::from_rgb(0xdc, 0xf6, 0xe0);
+pub const BLUE_MUTED: Color32 = Color32::from_rgb(0xd9, 0xeb, 0xff);
+pub const YELLOW_MUTED: Color32 = Color32::from_rgb(0xff, 0xf5, 0xcc);
+/// Selected rows / items: the accent, lightly tinted
+pub const SEL_BG: Color32 = Color32::from_rgb(0xd3, 0xe6, 0xff);
+/// For charts
+pub const CHART: Color32 = ACCENT;
+
+/// Corner radii: checkboxes, push buttons and fields, grouped boxes
+pub const RADIUS: f32 = 5.0;
+pub const RADIUS_ELEMENT: f32 = 6.0;
+pub const RADIUS_CONTAINER: f32 = 10.0;
+/// Push button height (macOS "large" control size)
+pub const ELEMENT_H: f32 = 26.0;
+
+/// Accessibility settings read once from macOS (System Settings ›
+/// Accessibility › Display): Reduce Motion and Increase Contrast.
+#[derive(Clone, Copy, Default)]
+pub struct A11y {
+    pub reduce_motion: bool,
+    pub increase_contrast: bool,
+}
+
+pub fn a11y() -> A11y {
+    static A: OnceLock<A11y> = OnceLock::new();
+    *A.get_or_init(|| {
+        #[cfg(target_os = "macos")]
+        {
+            let read = |k: &str| {
+                std::process::Command::new("defaults")
+                    .args(["read", "com.apple.universalaccess", k])
+                    .output()
+                    .map(|o| String::from_utf8_lossy(&o.stdout).trim() == "1")
+                    .unwrap_or(false)
+            };
+            A11y { reduce_motion: read("reduceMotion"), increase_contrast: read("increaseContrast") }
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            A11y::default()
+        }
+    })
+}
+
+/// Animation length, or zero when Reduce Motion is on.
+pub fn anim(seconds: f32) -> f32 {
+    if a11y().reduce_motion {
+        0.0
+    } else {
+        seconds
+    }
+}
+
+pub fn semibold() -> FontFamily {
+    FontFamily::Name("semibold".into())
+}
+pub fn medium() -> FontFamily {
+    FontFamily::Name("medium".into())
+}
+
+/// SF Pro's size-specific tracking (Apple's tracking table, in points):
+/// small text opens up, large text tightens.
+pub fn tracking(size: f32) -> f32 {
+    match size.round() as i32 {
+        ..=10 => 0.12,
+        11 => 0.06,
+        12 => 0.0,
+        13 => -0.08,
+        14 => -0.15,
+        15 => -0.23,
+        16 => -0.31,
+        17..=19 => -0.43,
+        _ => -0.45,
+    }
+}
+
+/// A heading: semibold, tight tracking.
+pub fn title(text: impl Into<String>, size: f32) -> egui::RichText {
+    egui::RichText::new(text).size(size).family(semibold()).extra_letter_spacing(tracking(size))
+}
 
 pub fn apply(ctx: &egui::Context, font_size: f32) {
     install_fonts(ctx);
+    let hc = a11y().increase_contrast;
     let mut v = egui::Visuals::light();
-    v.override_text_color = Some(TEXT);
+    v.override_text_color = Some(if hc { Color32::BLACK } else { TEXT });
     v.panel_fill = DIALOG_BG;
     v.window_fill = Color32::WHITE;
     v.extreme_bg_color = LIST_BG;
-    v.faint_bg_color = Color32::from_rgb(250, 250, 252);
-    v.code_bg_color = Color32::from_rgb(243, 244, 246);
+    // Finder's alternating row colour
+    v.faint_bg_color = Color32::from_rgb(0xf4, 0xf5, 0xf5);
+    v.code_bg_color = Color32::from_rgb(0xf5, 0xf5, 0xf7);
     v.hyperlink_color = LINK;
+    v.warn_fg_color = TEXT_ORANGE;
+    v.error_fg_color = TEXT_ERROR;
     v.selection.bg_fill = SEL_BG;
-    v.selection.stroke = Stroke::new(1.0_f32, TEXT);
-    v.window_rounding = Rounding::same(8.0);
-    v.menu_rounding = Rounding::same(6.0);
-    v.window_stroke = Stroke::new(1.0_f32, BORDER);
-    v.window_shadow = egui::epaint::Shadow { offset: Vec2::new(0.0, 4.0), blur: 16.0, spread: 0.0, color: Color32::from_black_alpha(40) };
-    v.popup_shadow = egui::epaint::Shadow { offset: Vec2::new(0.0, 2.0), blur: 10.0, spread: 0.0, color: Color32::from_black_alpha(35) };
-    let text = Stroke::new(1.0_f32, TEXT);
-    let r = Rounding::same(RADIUS);
+    // the keyboard focus ring and selected-item text
+    v.selection.stroke = Stroke::new(2.0_f32, ACCENT_DARK);
+    v.text_cursor.stroke = Stroke::new(1.5_f32, ACCENT);
+    v.window_rounding = Rounding::same(RADIUS_CONTAINER);
+    v.menu_rounding = Rounding::same(7.0);
+    v.window_stroke = Stroke::new(1.0_f32, Color32::from_black_alpha(0x26));
+    v.window_shadow = egui::epaint::Shadow { offset: Vec2::new(0.0, 8.0), blur: 24.0, spread: 0.0, color: Color32::from_black_alpha(0x40) };
+    v.popup_shadow = egui::epaint::Shadow { offset: Vec2::new(0.0, 4.0), blur: 14.0, spread: 0.0, color: Color32::from_black_alpha(0x33) };
+    v.striped = true;
+    let text = Stroke::new(1.0_f32, if hc { Color32::BLACK } else { TEXT });
+    let edge = Color32::from_black_alpha(if hc { 0x80 } else { 0x33 });
+    let r = Rounding::same(RADIUS_ELEMENT);
 
     let w = &mut v.widgets;
-    w.noninteractive.bg_stroke = Stroke::new(1.0_f32, BORDER);
+    w.noninteractive.bg_stroke = Stroke::new(1.0_f32, if hc { Color32::from_rgb(0x9a, 0x9a, 0x9a) } else { BORDER });
     w.noninteractive.fg_stroke = text;
     w.noninteractive.rounding = r;
 
+    // push buttons and fields: white with a hairline edge
     w.inactive.weak_bg_fill = Color32::WHITE;
     w.inactive.bg_fill = Color32::WHITE;
-    w.inactive.bg_stroke = Stroke::new(1.0_f32, Color32::from_rgb(201, 206, 214));
+    w.inactive.bg_stroke = Stroke::new(1.0_f32, edge);
     w.inactive.fg_stroke = text;
     w.inactive.rounding = r;
     w.inactive.expansion = 0.0;
 
-    w.hovered.weak_bg_fill = Color32::from_rgb(242, 246, 252);
+    // macOS buttons barely react to hover; menus and lists need a visible row
+    w.hovered.weak_bg_fill = Color32::from_rgb(0xee, 0xee, 0xef);
     w.hovered.bg_fill = Color32::WHITE;
-    w.hovered.bg_stroke = Stroke::new(1.0_f32, Color32::from_rgb(140, 165, 215));
+    w.hovered.bg_stroke = Stroke::new(1.0_f32, edge);
     w.hovered.fg_stroke = text;
     w.hovered.rounding = r;
     w.hovered.expansion = 0.0;
 
-    w.active.weak_bg_fill = Color32::from_rgb(226, 236, 252);
-    w.active.bg_fill = Color32::from_rgb(226, 236, 252);
-    w.active.bg_stroke = Stroke::new(1.0_f32, ACCENT);
+    // feedback the instant the pointer goes down
+    w.active.weak_bg_fill = Color32::from_rgb(0xdc, 0xdc, 0xdd);
+    w.active.bg_fill = Color32::from_rgb(0xdc, 0xdc, 0xdd);
+    w.active.bg_stroke = Stroke::new(1.0_f32, edge);
     w.active.fg_stroke = text;
     w.active.rounding = r;
     w.active.expansion = 0.0;
 
-    w.open = w.active;
+    w.open = w.hovered;
 
     ctx.set_visuals(v);
 
     ctx.style_mut(|s| {
         let f = font_size;
-        // controls scale with the text so nothing looks clipped at larger sizes
-        s.spacing.item_spacing = Vec2::new(8.0, 6.0);
+        // 4-point grid; 8 between controls, 20 around a window's content
+        s.spacing.item_spacing = Vec2::new(8.0, 8.0);
         s.spacing.button_padding = Vec2::new(12.0, 4.0);
         s.spacing.interact_size = Vec2::new(40.0, (f + 11.0).max(24.0));
         s.spacing.combo_width = 160.0;
-        s.spacing.icon_width = (f + 1.0).max(14.0);
-        s.spacing.icon_width_inner = (f * 0.6).max(8.0);
+        s.spacing.icon_width = 14.0;
+        s.spacing.icon_width_inner = 8.0;
         s.spacing.icon_spacing = 6.0;
-        s.spacing.window_margin = egui::Margin::same(12.0);
+        s.spacing.window_margin = egui::Margin::same(16.0);
         s.spacing.menu_margin = egui::Margin::same(5.0);
+        // macOS text styles: body 13, callout 12, footnote 10, title 17
         s.text_styles = [
-            (TextStyle::Small, FontId::new(f - 2.0, FontFamily::Proportional)),
+            (TextStyle::Small, FontId::new((f - 2.0).max(10.0), FontFamily::Proportional)),
             (TextStyle::Body, FontId::new(f, FontFamily::Proportional)),
             (TextStyle::Button, FontId::new(f, FontFamily::Proportional)),
-            (TextStyle::Heading, FontId::new(f + 5.0, FontFamily::Proportional)),
-            (TextStyle::Monospace, FontId::new(f, FontFamily::Monospace)),
+            (TextStyle::Heading, FontId::new(f + 4.0, semibold())),
+            (TextStyle::Monospace, FontId::new(f - 1.0, FontFamily::Monospace)),
         ]
         .into();
+        // Reduce Motion: no hover fades, no animated scrolling
+        if a11y().reduce_motion {
+            s.animation_time = 0.0;
+            s.scroll_animation = egui::style::ScrollAnimation::none();
+        } else {
+            s.animation_time = 0.1;
+        }
     });
 }
 
-/// Use the clean macOS UI font (Helvetica Neue); Tahoma, the classic Windows
-/// dialog font, is still available in Settings › General.
+/// Faces of a font file (a .ttc holds several) with their weight.
+fn faces(bytes: &[u8]) -> Vec<(u32, u16, bool)> {
+    let n = ttf_parser::fonts_in_collection(bytes).unwrap_or(1);
+    (0..n)
+        .filter_map(|i| ttf_parser::Face::parse(bytes, i).ok().map(|f| (i, f.weight().to_number(), f.is_italic())))
+        .collect()
+}
+
+/// Load the face of `path` closest to `weight` (upright). None if missing.
+fn load_weight(path: &str, weight: u16) -> Option<FontData> {
+    let bytes = std::fs::read(path).ok()?;
+    let (idx, w, _) = faces(&bytes).into_iter().filter(|f| !f.2).min_by_key(|f| (f.1 as i32 - weight as i32).abs())?;
+    if (w as i32 - weight as i32).abs() > 150 {
+        return None;
+    }
+    let mut d = FontData::from_owned(bytes);
+    d.index = idx;
+    Some(d)
+}
+
+/// Apple's system font. SF Pro's static faces when installed (they ship with
+/// Apple's developer fonts); otherwise the system's SF (regular) with
+/// Helvetica Neue's medium / bold faces for emphasis. Figtree (embedded)
+/// is the fallback away from macOS.
 fn install_fonts(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default();
+    let embedded = |b: &'static [u8]| FontData::from_static(b);
+
+    let pick = |cands: &[(&str, u16)]| cands.iter().find_map(|(p, w)| load_weight(p, *w));
+    let regular = pick(&[
+        ("/Library/Fonts/SF-Pro-Text-Regular.otf", 400),
+        ("/System/Library/Fonts/SFNS.ttf", 400),
+        ("/System/Library/Fonts/HelveticaNeue.ttc", 400),
+    ])
+    .unwrap_or_else(|| embedded(include_bytes!("../assets/fonts/figtree-400-latin.ttf")));
+    let med = pick(&[("/Library/Fonts/SF-Pro-Text-Medium.otf", 500), ("/System/Library/Fonts/HelveticaNeue.ttc", 500)])
+        .unwrap_or_else(|| embedded(include_bytes!("../assets/fonts/figtree-500-latin.ttf")));
+    let semi = pick(&[
+        ("/Library/Fonts/SF-Pro-Text-Semibold.otf", 600),
+        ("/System/Library/Fonts/HelveticaNeue.ttc", 600),
+        ("/System/Library/Fonts/HelveticaNeue.ttc", 700),
+    ])
+    .unwrap_or_else(|| embedded(include_bytes!("../assets/fonts/figtree-600-latin.ttf")));
+    fonts.font_data.insert("ui".into(), regular);
+    fonts.font_data.insert("ui-medium".into(), med);
+    fonts.font_data.insert("ui-semibold".into(), semi);
+    fonts.font_data.insert("ui-ext".into(), embedded(include_bytes!("../assets/fonts/figtree-400-ext.ttf")));
+
+    // a font file chosen in Settings › General replaces the system font for body text
     let user = crate::settings::Settings::load().ui_font;
-    let ui_candidates = [
-        user.as_str(),
-        "/System/Library/Fonts/HelveticaNeue.ttc",
-        "/System/Library/Fonts/Helvetica.ttc",
-        "/System/Library/Fonts/Supplemental/Tahoma.ttf",
-        "/Library/Fonts/Tahoma.ttf",
-        "/System/Library/Fonts/Supplemental/Verdana.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-    ];
+    let mut body: Vec<String> = vec![];
+    if let Some(bytes) = (!user.is_empty()).then(|| std::fs::read(&user).ok()).flatten() {
+        fonts.font_data.insert("user".into(), FontData::from_owned(bytes));
+        body.push("user".into());
+    }
+    body.extend(["ui".to_string(), "ui-ext".to_string()]);
+
+    // SF Mono, then Menlo
     let mono_candidates = [
+        "/System/Library/Fonts/SFNSMono.ttf",
         "/System/Library/Fonts/Menlo.ttc",
-        "/System/Library/Fonts/Supplemental/Courier New.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
     ];
-    if let Some(bytes) = ui_candidates.iter().filter(|p| !p.is_empty()).find_map(|p| std::fs::read(p).ok()) {
-        fonts.font_data.insert("ui".into(), FontData::from_owned(bytes));
-        fonts.families.entry(FontFamily::Proportional).or_default().insert(0, "ui".into());
+    let mut mono: Vec<String> = vec![];
+    if let Some(d) = mono_candidates.iter().find_map(|p| load_weight(p, 400)) {
+        fonts.font_data.insert("mono".into(), d);
+        mono.push("mono".into());
     }
-    if let Some(bytes) = mono_candidates.iter().find_map(|p| std::fs::read(p).ok()) {
-        fonts.font_data.insert("mono".into(), FontData::from_owned(bytes));
-        fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "mono".into());
-    }
-    // Tahoma / Menlo have no arrows or symbols (▾ ⬆ ✔ …), which then render as
-    // empty boxes. Add the system symbol fonts as fallbacks right after them.
-    let symbol_candidates = [
+
+    // fallbacks: symbols and arrows (▾ ⬆ ✔ …), then egui's emoji fonts
+    let mut fallback: Vec<String> = vec![];
+    for (name, path) in [
         ("sym_apple", "/System/Library/Fonts/Apple Symbols.ttf"),
         ("sym_unicode", "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"),
         ("sym_dejavu", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
-    ];
-    let mut pos = 1;
-    for (name, path) in symbol_candidates {
+    ] {
         if let Ok(bytes) = std::fs::read(path) {
             fonts.font_data.insert(name.into(), FontData::from_owned(bytes));
-            for fam in [FontFamily::Proportional, FontFamily::Monospace] {
-                let list = fonts.families.entry(fam).or_default();
-                let at = pos.min(list.len());
-                list.insert(at, name.into());
-            }
-            pos += 1;
+            fallback.push(name.into());
         }
     }
+    let defaults_prop = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    let defaults_mono = fonts.families.get(&FontFamily::Monospace).cloned().unwrap_or_default();
+    let chain = |first: Vec<String>, rest: &[String]| -> Vec<String> {
+        let mut v = first;
+        for f in ["ui-ext".to_string()].iter().chain(fallback.iter()).chain(rest.iter()) {
+            if !v.contains(f) {
+                v.push(f.clone());
+            }
+        }
+        v
+    };
+    fonts.families.insert(FontFamily::Proportional, chain(body, &defaults_prop));
+    fonts.families.insert(medium(), chain(vec!["ui-medium".into()], &defaults_prop));
+    fonts.families.insert(semibold(), chain(vec!["ui-semibold".into()], &defaults_prop));
+    fonts.families.insert(FontFamily::Monospace, chain(mono, &defaults_mono));
     ctx.set_fonts(fonts);
 }
 
-/// A titled section: the title above a white, lightly bordered card
-/// (TortoiseGit's group boxes, drawn the clean way).
-pub fn group_box<R>(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    ui.add_space(2.0);
-    if !title.is_empty() {
-        ui.label(egui::RichText::new(title.trim_end_matches(':')).color(MUTED).strong());
-        ui.add_space(-2.0);
+/// A titled group, like System Settings' grouped forms: a semibold caption
+/// above a white rounded box.
+pub fn group_box<R>(ui: &mut egui::Ui, title_text: &str, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    ui.add_space(4.0);
+    if !title_text.is_empty() {
+        let size = ui.text_style_height(&TextStyle::Body);
+        ui.label(title(title_text.trim_end_matches(':'), size.round().min(13.0)).color(TEXT));
+        ui.add_space(-3.0);
     }
     egui::Frame::none()
         .fill(CARD_BG)
-        .stroke(Stroke::new(1.0_f32, BORDER))
-        .rounding(Rounding::same(6.0))
-        .inner_margin(egui::Margin { left: 10.0, right: 10.0, top: 8.0, bottom: 9.0 })
+        .stroke(Stroke::new(1.0_f32, Color32::from_black_alpha(if a11y().increase_contrast { 0x66 } else { 0x14 })))
+        .rounding(Rounding::same(RADIUS_CONTAINER))
+        .inner_margin(egui::Margin { left: 12.0, right: 12.0, top: 10.0, bottom: 10.0 })
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             add(ui)
@@ -163,12 +339,113 @@ pub fn group_box<R>(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::
         .inner
 }
 
-/// Table header cell: light band with a hairline underneath.
-pub fn header_cell(ui: &mut egui::Ui, title: &str) {
+/// Table header, as in Finder's list view: secondary-label text, hairline below.
+pub fn header_cell(ui: &mut egui::Ui, title_text: &str) {
     let r = ui.max_rect().expand2(Vec2::new(3.0, 1.0));
     ui.painter().rect_filled(r, 0.0, HEADER_BG);
-    ui.painter().line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(1.0_f32, ETCH));
-    ui.label(egui::RichText::new(title).color(MUTED));
+    ui.painter().line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(1.0_f32, BORDER));
+    let size = (ui.text_style_height(&TextStyle::Body) - 1.0).round();
+    ui.label(egui::RichText::new(title_text).size(size).family(medium()).color(MUTED).extra_letter_spacing(tracking(size)));
+}
+
+/// Capsule label (a tinted fill with dark text, like macOS tags and tokens).
+pub fn badge(ui: &mut egui::Ui, text: &str, bg: Color32, fg: Color32) -> egui::Response {
+    let size = (ui.text_style_height(&TextStyle::Body) - 2.0).round().max(10.0);
+    let mut job = egui::text::LayoutJob::default();
+    job.append(text, 0.0, egui::TextFormat { font_id: FontId::new(size, medium()), color: fg, extra_letter_spacing: tracking(size), ..Default::default() });
+    let g = ui.painter().layout_job(job);
+    let dims = Vec2::new(g.size().x + 14.0, (g.size().y + 3.0).max(18.0));
+    let (rect, resp) = ui.allocate_exact_size(dims, egui::Sense::hover());
+    ui.painter().rect_filled(rect, Rounding::same(dims.y / 2.0), bg);
+    ui.painter().galley(rect.center() - g.size() / 2.0, g, fg);
+    resp
+}
+
+/// macOS checkbox: a rounded square that fills with the accent when checked.
+pub fn checkbox(ui: &mut egui::Ui, value: &mut bool, text: impl Into<egui::WidgetText>) -> egui::Response {
+    let enabled = ui.is_enabled();
+    let text: egui::WidgetText = text.into();
+    let galley = text.into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, TextStyle::Body);
+    let box_s = 14.0;
+    let h = ui.spacing().interact_size.y.max(galley.size().y);
+    // a box with no label still keeps a little air after it (list rows)
+    let width = box_s + if galley.size().x > 0.0 { 6.0 + galley.size().x } else { 6.0 };
+    let (rect, mut resp) = ui.allocate_exact_size(Vec2::new(width, h), egui::Sense::click());
+    if resp.clicked() {
+        *value = !*value;
+        resp.mark_changed();
+    }
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Checkbox, enabled, *value, galley.text()));
+    let t = ui.ctx().animate_bool_with_time(resp.id, *value, anim(0.12));
+    let b = Rect::from_center_size(egui::pos2(rect.left() + box_s / 2.0, rect.center().y), Vec2::splat(box_s));
+    let p = ui.painter();
+    let pressed = resp.is_pointer_button_down_on();
+    let fill = if pressed && !*value { Color32::from_rgb(0xe4, 0xe4, 0xe6) } else { Color32::WHITE };
+    p.rect(b, 3.5, fill, Stroke::new(1.0_f32, Color32::from_black_alpha(if a11y().increase_contrast { 0x99 } else { 0x40 })));
+    if t > 0.0 {
+        let acc = if !enabled { GRAY } else if pressed { ACCENT_DARK } else { ACCENT };
+        p.rect_filled(b, 3.5, acc.gamma_multiply(t));
+        // the check draws in as it fills
+        let pts = [b.left_center() + Vec2::new(3.2, 0.3), b.center() + Vec2::new(-1.0, 3.0), b.right_top() + Vec2::new(-3.2, 3.6)];
+        let mid = pts[1];
+        let end = pts[1] + (pts[2] - pts[1]) * t;
+        let st = Stroke::new(1.8_f32, Color32::WHITE.gamma_multiply(t));
+        p.line_segment([pts[0], mid], st);
+        p.line_segment([mid, end], st);
+    }
+    if resp.has_focus() {
+        p.rect_stroke(b.expand(2.0), 5.0, ui.visuals().selection.stroke);
+    }
+    let col = if enabled { ui.visuals().text_color() } else { GRAY };
+    p.galley(egui::pos2(b.right() + 6.0, rect.center().y - galley.size().y / 2.0), galley, col);
+    resp
+}
+
+/// macOS radio button: an accent disc with a white centre when selected.
+pub fn radio(ui: &mut egui::Ui, selected: bool, text: impl Into<egui::WidgetText>) -> egui::Response {
+    let enabled = ui.is_enabled();
+    let text: egui::WidgetText = text.into();
+    let galley = text.into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, TextStyle::Body);
+    let d = 14.0;
+    let h = ui.spacing().interact_size.y.max(galley.size().y);
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(d + 6.0 + galley.size().x, h), egui::Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, enabled, selected, galley.text()));
+    let t = ui.ctx().animate_bool_with_time(resp.id, selected, anim(0.12));
+    let c = egui::pos2(rect.left() + d / 2.0, rect.center().y);
+    let p = ui.painter();
+    let pressed = resp.is_pointer_button_down_on();
+    p.circle(c, d / 2.0, if pressed && !selected { Color32::from_rgb(0xe4, 0xe4, 0xe6) } else { Color32::WHITE }, Stroke::new(1.0_f32, Color32::from_black_alpha(if a11y().increase_contrast { 0x99 } else { 0x40 })));
+    if t > 0.0 {
+        let acc = if !enabled { GRAY } else if pressed { ACCENT_DARK } else { ACCENT };
+        p.circle_filled(c, d / 2.0, acc.gamma_multiply(t));
+        p.circle_filled(c, 2.8 * t.max(0.4), Color32::WHITE.gamma_multiply(t));
+    }
+    if resp.has_focus() {
+        p.circle_stroke(c, d / 2.0 + 2.0, ui.visuals().selection.stroke);
+    }
+    let col = if enabled { ui.visuals().text_color() } else { GRAY };
+    p.galley(egui::pos2(c.x + d / 2.0 + 6.0, rect.center().y - galley.size().y / 2.0), galley, col);
+    resp
+}
+
+pub fn radio_value<V: PartialEq>(ui: &mut egui::Ui, current: &mut V, alt: V, text: impl Into<egui::WidgetText>) -> egui::Response {
+    let mut r = radio(ui, *current == alt, text);
+    if r.clicked() && *current != alt {
+        *current = alt;
+        r.mark_changed();
+    }
+    r
+}
+
+/// Round "?" Help button, at the bottom left of a dialog as on macOS.
+pub fn help_button(ui: &mut egui::Ui) -> egui::Response {
+    let d = 22.0;
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(d), egui::Sense::click());
+    let p = ui.painter();
+    let fill = if resp.is_pointer_button_down_on() { Color32::from_rgb(0xdc, 0xdc, 0xdd) } else { Color32::WHITE };
+    p.circle(rect.center(), d / 2.0, fill, Stroke::new(1.0_f32, Color32::from_black_alpha(0x33)));
+    p.text(rect.center(), egui::Align2::CENTER_CENTER, "?", FontId::new(13.0, semibold()), TEXT);
+    resp.on_hover_text("Help")
 }
 
 /// Hyperlink-style label, used for TortoiseGit's "Check: All None ..." links.
@@ -185,45 +462,66 @@ pub fn link(ui: &mut egui::Ui, text: &str) -> egui::Response {
     r
 }
 
-/// Standard 75x23 dialog button.
-/// Windows-style minimum button size (75x23 at 9pt), scaled with the font.
+/// Push button size: 26 high, at least 80 wide (Apple's minimum for dialog buttons).
 pub fn button_size(ui: &egui::Ui) -> Vec2 {
-    let h = ui.spacing().interact_size.y.max(24.0);
-    Vec2::new((h * 3.0).max(76.0), h)
+    let h = ui.spacing().interact_size.y.max(ELEMENT_H);
+    Vec2::new(80.0, h)
 }
 
-pub fn button(ui: &mut egui::Ui, text: &str) -> egui::Response {
+fn push(ui: &mut egui::Ui, enabled: bool, text: egui::RichText, fill: Option<(Color32, Color32)>) -> egui::Response {
     let sz = button_size(ui);
-    ui.add(egui::Button::new(text).min_size(sz))
+    let id = ui.next_auto_id();
+    let pressed = ui.ctx().data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    let mut b = egui::Button::new(text).min_size(sz).rounding(RADIUS_ELEMENT);
+    if let Some((normal, down)) = fill {
+        b = b.fill(if pressed { down } else { normal }).stroke(Stroke::NONE);
+    }
+    let r = ui.add_enabled(enabled, b);
+    ui.ctx().data_mut(|d| d.insert_temp(id, r.is_pointer_button_down_on()));
+    // a faint lower edge, the way light catches a macOS push button
+    if fill.is_none() && enabled {
+        let rr = r.rect.shrink2(Vec2::new(RADIUS_ELEMENT, 0.0));
+        ui.painter().line_segment([rr.left_bottom() + Vec2::new(0.0, 0.5), rr.right_bottom() + Vec2::new(0.0, 0.5)], Stroke::new(1.0_f32, Color32::from_black_alpha(0x14)));
+    }
+    r
+}
+
+/// Regular push button.
+pub fn button(ui: &mut egui::Ui, text: &str) -> egui::Response {
+    push(ui, true, egui::RichText::new(text), None)
 }
 
 pub fn button_enabled(ui: &mut egui::Ui, enabled: bool, text: &str) -> egui::Response {
-    let sz = button_size(ui);
-    ui.add_enabled(enabled, egui::Button::new(text).min_size(sz))
+    push(ui, enabled, egui::RichText::new(text), None)
 }
 
-/// Default button: filled with the accent colour.
+/// Default button (Return): filled with the accent colour.
 pub fn default_button(ui: &mut egui::Ui, text: &str) -> egui::Response {
     primary_button(ui, true, text)
 }
 
-/// Primary (default) action button, filled blue with white text.
 pub fn primary_button(ui: &mut egui::Ui, enabled: bool, text: &str) -> egui::Response {
-    let sz = button_size(ui);
-    let t = egui::RichText::new(text).color(if enabled { Color32::WHITE } else { Color32::from_rgb(245, 247, 250) });
-    let fill = if enabled { ACCENT } else { Color32::from_rgb(160, 185, 235) };
-    ui.add_enabled(enabled, egui::Button::new(t).min_size(sz).fill(fill).stroke(Stroke::new(1.0_f32, if enabled { ACCENT_DARK } else { fill })))
+    if !enabled {
+        return push(ui, false, egui::RichText::new(text), None);
+    }
+    push(ui, true, egui::RichText::new(text).color(Color32::WHITE), Some((ACCENT, ACCENT_DARK)))
+}
+
+/// Destructive action (Abort, Discard): red text, as macOS alerts do.
+pub fn destructive_button(ui: &mut egui::Ui, text: &str) -> egui::Response {
+    push(ui, true, egui::RichText::new(text).color(TEXT_ERROR), None)
 }
 
 /// List text colours TortoiseGit uses for each status.
 pub fn status_color(s: FileStatus) -> Color32 {
     match s {
-        FileStatus::Modified | FileStatus::TypeChanged => Color32::from_rgb(30, 64, 175),
-        FileStatus::Added | FileStatus::Copied => Color32::from_rgb(126, 34, 206),
-        FileStatus::Deleted => Color32::from_rgb(153, 27, 27),
-        FileStatus::Renamed => Color32::from_rgb(126, 34, 206),
-        FileStatus::Conflicted => Color32::from_rgb(220, 38, 38),
-        FileStatus::Unversioned | FileStatus::Ignored => Color32::from_rgb(100, 106, 115),
+        // TortoiseGit's meanings in the accessible system colours
+        FileStatus::Modified | FileStatus::TypeChanged => TEXT_BLUE,
+        FileStatus::Added | FileStatus::Copied => TEXT_PURPLE,
+        FileStatus::Deleted => Color32::from_rgb(0x9b, 0x00, 0x0f),
+        FileStatus::Renamed => TEXT_PURPLE,
+        FileStatus::Conflicted => TEXT_ERROR,
+        FileStatus::Unversioned | FileStatus::Ignored => MUTED,
     }
 }
 
@@ -258,17 +556,17 @@ pub fn paint_badge(p: &egui::Painter, rect: Rect, s: Option<FileStatus>) {
     let r = rect.width() / 2.0 - 0.5;
     let white = Stroke::new(1.8_f32, Color32::WHITE);
     let (fill, kind) = match s {
-        None => (Color32::from_rgb(40, 170, 40), 'n'),
-        Some(FileStatus::Modified) | Some(FileStatus::TypeChanged) => (Color32::from_rgb(220, 30, 30), 'm'),
-        Some(FileStatus::Added) | Some(FileStatus::Copied) => (Color32::from_rgb(30, 100, 220), 'a'),
-        Some(FileStatus::Deleted) => (Color32::from_rgb(200, 20, 20), 'd'),
-        Some(FileStatus::Renamed) => (Color32::from_rgb(130, 50, 170), 'r'),
-        Some(FileStatus::Conflicted) => (Color32::from_rgb(240, 190, 0), 'c'),
-        Some(FileStatus::Unversioned) => (Color32::from_rgb(130, 130, 130), 'u'),
-        Some(FileStatus::Ignored) => (Color32::from_rgb(170, 170, 170), 'i'),
+        // TortoiseGit's overlay meanings in macOS system colours
+        None => (SUCCESS, 'n'),
+        Some(FileStatus::Modified) | Some(FileStatus::TypeChanged) => (ERROR, 'm'),
+        Some(FileStatus::Added) | Some(FileStatus::Copied) => (ACCENT, 'a'),
+        Some(FileStatus::Deleted) => (ERROR, 'd'),
+        Some(FileStatus::Renamed) => (PURPLE, 'r'),
+        Some(FileStatus::Conflicted) => (ORANGE, 'c'),
+        Some(FileStatus::Unversioned) => (GRAY, 'u'),
+        Some(FileStatus::Ignored) => (Color32::from_rgb(0xc7, 0xc7, 0xcc), 'i'),
     };
     p.circle_filled(c, r, fill);
-    p.circle_stroke(c, r, Stroke::new(1.0_f32, fill.gamma_multiply(0.6)));
     let d = r * 0.5;
     match kind {
         'n' => {
@@ -303,31 +601,27 @@ pub fn paint_badge(p: &egui::Painter, rect: Rect, s: Option<FileStatus>) {
     }
 }
 
-/// Colour-coded branch/tag label as drawn in TortoiseGit's log message column.
+/// Branch / tag label in the log: a tinted capsule. Colours keep
+/// TortoiseGit's meaning: HEAD red, local branches orange, remote branches
+/// pale orange, tags yellow, stash grey.
 pub fn ref_label(ui: &mut egui::Ui, r: &RefLabel) {
-    // same colour meaning as TortoiseGit (HEAD red, branches orange, tags yellow), softened
-    let (fill, text) = match r.kind {
-        RefKind::Head => (Color32::from_rgb(239, 68, 68), Color32::WHITE),
-        RefKind::Local => (Color32::from_rgb(253, 186, 116), Color32::from_rgb(67, 20, 7)),
-        RefKind::Remote => (Color32::from_rgb(255, 237, 213), Color32::from_rgb(124, 45, 18)),
-        RefKind::Tag => (Color32::from_rgb(254, 240, 138), Color32::from_rgb(66, 32, 6)),
-        RefKind::Stash => (Color32::from_rgb(156, 163, 175), Color32::WHITE),
+    let (bg, fg) = match r.kind {
+        RefKind::Head => (ERROR, Color32::WHITE),
+        RefKind::Local => (Color32::from_rgb(0xff, 0xe4, 0xbf), TEXT_ORANGE),
+        RefKind::Remote => (Color32::from_rgb(0xff, 0xf1, 0xe0), TEXT_ORANGE),
+        RefKind::Tag => (YELLOW_MUTED, Color32::from_rgb(0x8a, 0x62, 0x00)),
+        RefKind::Stash => (Color32::from_rgb(0xe5, 0xe5, 0xea), Color32::from_rgb(0x48, 0x48, 0x4a)),
     };
-    let font = FontId::proportional(ui.text_style_height(&TextStyle::Body) - 2.0);
-    let g = ui.painter().layout_no_wrap(r.name.clone(), font, text);
-    let size = g.size() + Vec2::new(10.0, 2.0);
-    let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
-    ui.painter().rect(rect, Rounding::same(size.y / 2.0), fill, Stroke::new(1.0_f32, fill.gamma_multiply(0.75)));
-    ui.painter().galley(rect.min + Vec2::new(5.0, 1.0), g, text);
+    badge(ui, &r.name, bg, fg);
 }
 
-/// White box with a light border used as the background for list views.
+/// Background for list views: white, hairline edge, gently rounded.
 pub fn list_frame() -> egui::Frame {
     egui::Frame::none()
         .fill(LIST_BG)
-        .stroke(Stroke::new(1.0_f32, BORDER))
-        .rounding(Rounding::same(4.0))
-        .inner_margin(egui::Margin::same(2.0))
+        .stroke(Stroke::new(1.0_f32, Color32::from_black_alpha(if a11y().increase_contrast { 0x66 } else { 0x1f })))
+        .rounding(Rounding::same(RADIUS_ELEMENT))
+        .inner_margin(egui::Margin::same(3.0))
 }
 
 pub fn fmt_time(t: i64) -> String {
@@ -340,7 +634,7 @@ pub fn fmt_time(t: i64) -> String {
 pub fn tree_arrow(ui: &mut egui::Ui, open: bool) {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(12.0, 12.0), egui::Sense::hover());
     let c = rect.center();
-    let col = Color32::from_rgb(90, 90, 90);
+    let col = MUTED;
     let pts = if open {
         vec![c + Vec2::new(-4.0, -2.0), c + Vec2::new(4.0, -2.0), c + Vec2::new(0.0, 3.0)]
     } else {

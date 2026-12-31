@@ -199,20 +199,14 @@ impl Dialog for CommitDlg {
 
         // ---------- bottom buttons
         super::bottom_bar(ui, "commit_bottom", |ui| {
-            if style::button(ui, "Help").clicked() {
-                super::open_help(ui);
-            }
-            if style::button(ui, "Cancel").clicked() {
-                act = Action::Close;
-            }
             // split button: main action + drop-down, like TortoiseGit's Commit / Commit & Push
             ui.spacing_mut().item_spacing.x = 0.0;
             ui.menu_button("▾", |ui| {
-                if ui.radio(self.mode == CommitMode::Commit, "Commit").clicked() {
+                if crate::style::radio(ui, self.mode == CommitMode::Commit, "Commit").clicked() {
                     self.mode = CommitMode::Commit;
                     ui.close_menu();
                 }
-                if ui.radio(self.mode == CommitMode::CommitPush, "Commit && Push").clicked() {
+                if crate::style::radio(ui, self.mode == CommitMode::CommitPush, "Commit && Push").clicked() {
                     self.mode = CommitMode::CommitPush;
                     ui.close_menu();
                 }
@@ -234,6 +228,10 @@ impl Dialog for CommitDlg {
                 }
                 act = Action::Replace(Box::new(p));
             }
+            ui.spacing_mut().item_spacing.x = 8.0;
+            if style::button(ui, "Cancel").clicked() {
+                act = Action::Close;
+            }
             ui.add_space(12.0);
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 ui.label(format!("{} files selected, {} files total", self.list.n_checked(), self.list.entries.len()));
@@ -246,7 +244,7 @@ impl Dialog for CommitDlg {
                 ui.label("Commit to:");
                 ui.label(RichText::new(&self.branch).strong());
                 ui.add_space(12.0);
-                ui.checkbox(&mut self.new_branch, "new branch");
+                crate::style::checkbox(ui, &mut self.new_branch, "new branch");
                 if self.new_branch {
                     ui.add(TextEdit::singleline(&mut self.new_branch_name).desired_width(180.0).hint_text("branch name"));
                 }
@@ -267,7 +265,7 @@ impl Dialog for CommitDlg {
                     });
                     let first = self.message.lines().next().unwrap_or("").chars().count();
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let col = if first > self.wrap { egui::Color32::from_rgb(200, 0, 0) } else { egui::Color32::DARK_GRAY };
+                        let col = if first > self.wrap { crate::style::TEXT_ERROR } else { egui::Color32::DARK_GRAY };
                         ui.label(RichText::new(format!("{} / {}", first, self.wrap)).color(col).small());
                     });
                 });
@@ -279,15 +277,15 @@ impl Dialog for CommitDlg {
                         .lock_focus(true),
                 );
                 ui.horizontal_wrapped(|ui| {
-                    ui.checkbox(&mut self.set_date, "Set author date");
+                    crate::style::checkbox(ui, &mut self.set_date, "Set author date");
                     if self.set_date {
                         ui.add(TextEdit::singleline(&mut self.date).desired_width(150.0));
                     }
-                    ui.checkbox(&mut self.set_author, "Set author");
+                    crate::style::checkbox(ui, &mut self.set_author, "Set author");
                     if self.set_author {
                         ui.add(TextEdit::singleline(&mut self.author).desired_width(220.0));
                     }
-                    if ui.checkbox(&mut self.amend, "Amend Last Commit").changed() {
+                    if crate::style::checkbox(ui, &mut self.amend, "Amend Last Commit").changed() {
                         if self.amend {
                             self.saved_msg = self.message.clone();
                             if self.message.trim().is_empty() {
@@ -320,11 +318,11 @@ impl Dialog for CommitDlg {
             style::group_box(ui, "Changes made (double-click on file for diff):", |ui| {
                 self.list.check_links(ui);
                 if let Some(e) = &self.error {
-                    ui.colored_label(egui::Color32::RED, e);
+                    ui.colored_label(crate::style::TEXT_ERROR, e);
                 }
                 if !self.conflicts.is_empty() {
                     ui.horizontal_wrapped(|ui| {
-                        ui.colored_label(egui::Color32::RED, format!("⚠ {} file(s) still have conflicts. Resolve them before committing (double-click a red file to edit its conflicts).", self.conflicts.len()));
+                        ui.colored_label(crate::style::TEXT_ERROR, format!("⚠ {} file(s) still have conflicts. Resolve them before committing (double-click a red file to edit its conflicts).", self.conflicts.len()));
                         if style::link(ui, "Resolve...").clicked() {
                             crate::spawn_self(&["resolve".into(), self.root.to_string_lossy().to_string()]);
                         }
@@ -344,10 +342,10 @@ impl Dialog for CommitDlg {
                     }
                 }
                 ui.horizontal(|ui| {
-                    if ui.checkbox(&mut self.show_unversioned, "Show Unversioned Files").changed() {
+                    if crate::style::checkbox(ui, &mut self.show_unversioned, "Show Unversioned Files").changed() {
                         self.refresh();
                     }
-                    if ui.checkbox(&mut self.whole_project, "Show Whole Project").changed() {
+                    if crate::style::checkbox(ui, &mut self.whole_project, "Show Whole Project").changed() {
                         self.refresh();
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -413,14 +411,11 @@ impl Dialog for CheckModsDlg {
             ui,
             "cm_bottom",
             |ui| {
-                refresh |= ui.checkbox(&mut unv, "Show unversioned files").changed();
-                refresh |= ui.checkbox(&mut ign, "Show ignored files").changed();
-                refresh |= ui.checkbox(&mut whole, "Show Whole Project").changed();
+                refresh |= crate::style::checkbox(ui, &mut unv, "Show unversioned files").changed();
+                refresh |= crate::style::checkbox(ui, &mut ign, "Show ignored files").changed();
+                refresh |= crate::style::checkbox(ui, &mut whole, "Show Whole Project").changed();
             },
             |ui| {
-                if style::button(ui, "Help").clicked() {
-                    super::open_help(ui);
-                }
                 if style::default_button(ui, "OK").clicked() {
                     act = Action::Close;
                 }
@@ -447,7 +442,7 @@ impl Dialog for CheckModsDlg {
                 });
             });
             if let Some(e) = &self.error {
-                ui.colored_label(egui::Color32::RED, e);
+                ui.colored_label(crate::style::TEXT_ERROR, e);
             }
             if self.list.entries.is_empty() && self.error.is_none() {
                 style::list_frame().show(ui, |ui| {

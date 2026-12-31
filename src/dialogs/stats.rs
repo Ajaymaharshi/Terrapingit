@@ -71,9 +71,9 @@ fn bar(ui: &mut egui::Ui, label: &str, value: usize, max: usize, label_w: f32) {
         ui.painter().with_clip_rect(r).text(r.left_center(), egui::Align2::LEFT_CENTER, label, egui::FontId::proportional(13.0), style::TEXT);
         let w = (ui.available_width() - 60.0).max(50.0);
         let (r, _) = ui.allocate_exact_size(egui::vec2(w, 14.0), Sense::hover());
-        ui.painter().rect_filled(r, 3.0, Color32::from_rgb(238, 241, 245));
+        ui.painter().rect_filled(r, 3.0, Color32::from_rgb(0xe2, 0xe2, 0xe2));
         let f = value as f32 / max.max(1) as f32;
-        ui.painter().rect_filled(egui::Rect::from_min_size(r.min, egui::vec2(r.width() * f, r.height())), 3.0, style::ACCENT);
+        ui.painter().rect_filled(egui::Rect::from_min_size(r.min, egui::vec2(r.width() * f, r.height())), 3.0, style::CHART);
         ui.label(RichText::new(value.to_string()).color(style::MUTED));
     });
 }
@@ -92,7 +92,7 @@ impl Dialog for StatsDlg {
                 act = Action::Close;
             }
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                if ui.checkbox(&mut self.all, "All branches").changed() {
+                if crate::style::checkbox(ui, &mut self.all, "All branches").changed() {
                     self.load();
                 }
             });
@@ -166,7 +166,7 @@ impl Dialog for StatsDlg {
                         let h = chart.height() * *c as f32 / max as f32;
                         let x = chart.left() + i as f32 * bw;
                         let br = egui::Rect::from_min_max(egui::pos2(x + bw * 0.15, chart.bottom() - h), egui::pos2(x + bw * 0.85, chart.bottom()));
-                        p.rect_filled(br, 2.0, style::ACCENT);
+                        p.rect_filled(br, 2.0, style::CHART);
                         let resp = ui.interact(egui::Rect::from_min_max(egui::pos2(x, chart.top()), egui::pos2(x + bw, chart.bottom())), ui.id().with(("wk", i)), Sense::hover());
                         resp.on_hover_text(format!("Week of {}: {c} commit(s)", style::fmt_time(*t).chars().take(10).collect::<String>()));
                     }

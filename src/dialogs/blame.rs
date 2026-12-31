@@ -216,7 +216,7 @@ impl Dialog for BlameDlg {
         // ---------------- lines
         egui::CentralPanel::default().frame(egui::Frame::none()).show_inside(ui, |ui| {
             if let Some(e) = &self.error {
-                ui.colored_label(Color32::from_rgb(200, 0, 0), e);
+                ui.colored_label(crate::style::TEXT_ERROR, e);
                 if self.lines.is_empty() {
                     return;
                 }

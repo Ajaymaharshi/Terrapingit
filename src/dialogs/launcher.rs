@@ -170,7 +170,7 @@ impl Dialog for Launcher {
         ui.horizontal(|ui| {
             paint_logo(ui, 48.0);
             ui.vertical(|ui| {
-                ui.label(RichText::new(crate::APP_NAME).size(20.0).strong());
+                ui.label(style::title(crate::APP_NAME, 20.0));
                 ui.label(RichText::new("TortoiseGit-style Git client for macOS").color(Color32::DARK_GRAY));
             });
         });

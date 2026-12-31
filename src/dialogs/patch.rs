@@ -72,7 +72,7 @@ impl Dialog for ExportDlg {
             style::group_box(ui, "Destination", |ui| {
                 ui.horizontal(|ui| {
                     for (f, l) in [(Format::Zip, "Zip archive"), (Format::TarGz, "Tar.gz"), (Format::Tar, "Tar")] {
-                        if ui.radio_value(&mut self.format, f, l).changed() {
+                        if crate::style::radio_value(ui, &mut self.format, f, l).changed() {
                             self.fix_ext();
                         }
                     }
@@ -90,7 +90,7 @@ impl Dialog for ExportDlg {
                         }
                     }
                 });
-                ui.checkbox(&mut self.prefix, "Put the files in a top-level folder inside the archive");
+                crate::style::checkbox(ui, &mut self.prefix, "Put the files in a top-level folder inside the archive");
                 ui.horizontal(|ui| {
                     ui.label("Only this subfolder:");
                     ui.add(TextEdit::singleline(&mut self.subdir).desired_width(260.0).hint_text("whole repository"));
@@ -154,12 +154,6 @@ impl Dialog for CreatePatchDlg {
         let mut act = Action::None;
         let n = self.list.n_checked();
         super::bottom_bar(ui, "cp_b", |ui| {
-            if style::button(ui, "Help").clicked() {
-                super::open_help(ui);
-            }
-            if style::button(ui, "Cancel").clicked() {
-                act = Action::Close;
-            }
             if style::primary_button(ui, n > 0, "Save patch...").clicked() {
                 let name = format!("{}.patch", self.root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "changes".into()));
                 if let Some(f) = rfd::FileDialog::new().set_file_name(&name).add_filter("Patch", &["patch", "diff"]).save_file() {
@@ -168,6 +162,9 @@ impl Dialog for CreatePatchDlg {
                         Err(e) => (e, false),
                     });
                 }
+            }
+            if style::button(ui, "Cancel").clicked() {
+                act = Action::Close;
             }
             if style::button_enabled(ui, n > 0, "Copy to clipboard").clicked() {
                 self.message = Some(match self.patch() {
@@ -194,9 +191,9 @@ impl Dialog for CreatePatchDlg {
                 }
             });
             ui.horizontal(|ui| {
-                ui.checkbox(&mut self.binary, "Include binary files (git diff --binary)");
+                crate::style::checkbox(ui, &mut self.binary, "Include binary files (git diff --binary)");
                 if let Some((m, ok)) = &self.message {
-                    ui.colored_label(if *ok { Color32::from_rgb(0, 128, 0) } else { Color32::from_rgb(200, 0, 0) }, m);
+                    ui.colored_label(if *ok { crate::style::TEXT_SUCCESS } else { crate::style::TEXT_ERROR }, m);
                 }
             });
         });
@@ -281,15 +278,15 @@ impl Dialog for ApplyPatchDlg {
                 });
                 if let Some(c) = &self.check {
                     match c {
-                        Ok(_) => ui.colored_label(Color32::from_rgb(0, 128, 0), "✔ The patch applies cleanly."),
-                        Err(e) => ui.colored_label(Color32::from_rgb(200, 0, 0), format!("The patch does not apply cleanly:\n{e}")),
+                        Ok(_) => ui.colored_label(crate::style::TEXT_SUCCESS, "✔ The patch applies cleanly."),
+                        Err(e) => ui.colored_label(crate::style::TEXT_ERROR, format!("The patch does not apply cleanly:\n{e}")),
                     };
                 }
                 ui.horizontal_wrapped(|ui| {
-                    ui.checkbox(&mut self.three_way, "3-way merge (conflicts can be resolved afterwards)");
-                    ui.add_enabled(!self.three_way, egui::Checkbox::new(&mut self.reject, "Apply what fits, save the rest as .rej files"));
+                    crate::style::checkbox(ui, &mut self.three_way, "3-way merge (conflicts can be resolved afterwards)");
+                    ui.add_enabled_ui(!self.three_way, |ui| crate::style::checkbox(ui, &mut self.reject, "Apply what fits, save the rest as .rej files"));
                     if self.is_mbox {
-                        ui.checkbox(&mut self.as_commits, "Apply as commits (git am)");
+                        crate::style::checkbox(ui, &mut self.as_commits, "Apply as commits (git am)");
                     }
                 });
             });

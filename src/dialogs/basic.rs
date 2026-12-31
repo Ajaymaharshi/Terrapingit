@@ -108,7 +108,7 @@ impl Dialog for FileActionDlg {
                 egui::Window::new("Resolve").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ui.ctx(), |ui| {
                     ui.label("These files still contain conflict markers (<<<<<<< ======= >>>>>>>):");
                     for p in paths.iter().filter(|p| std::fs::read(self.root.join(p)).map(|d| git::has_conflict_markers(&d)).unwrap_or(false)).take(8) {
-                        ui.label(RichText::new(format!("  {p}")).color(egui::Color32::from_rgb(200, 0, 0)));
+                        ui.label(RichText::new(format!("  {p}")).color(crate::style::TEXT_ERROR));
                     }
                     ui.label("Mark them as resolved anyway? The markers would be committed.");
                     ui.add_space(6.0);
@@ -134,7 +134,7 @@ impl Dialog for FileActionDlg {
                     ui.label(format!("Abort the {} and go back to the state before it started?\nConflict resolutions made so far will be lost.", self.op.label().to_lowercase()));
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
-                        if style::button(ui, &format!("Abort {}", self.op.label())).clicked() {
+                        if style::destructive_button(ui, &format!("Abort {}", self.op.label())).clicked() {
                             self.confirm_abort = false;
                             if let Some(a) = self.op.abort_args() {
                                 act = Action::Replace(Box::new(Progress::new(self.root.clone(), &format!("Abort {}", self.op.label()), vec![a])));
@@ -203,15 +203,15 @@ impl Dialog for FileActionDlg {
                     }
                 });
                 if self.list.entries.is_empty() {
-                    ui.label(RichText::new("No conflicted files left.").color(egui::Color32::from_rgb(0, 128, 0)));
+                    ui.label(RichText::new("No conflicted files left.").color(crate::style::TEXT_SUCCESS));
                 }
             }
             ui.horizontal(|ui| {
-                if ui.checkbox(&mut self.all, "Select / deselect all").changed() {
+                if crate::style::checkbox(ui, &mut self.all, "Select / deselect all").changed() {
                     let v = self.all;
                     self.list.checked.iter_mut().for_each(|c| *c = v);
                 }
-                if self.action == FileAction::Add && ui.checkbox(&mut self.include_ignored, "Include ignored files").changed() {
+                if self.action == FileAction::Add && crate::style::checkbox(ui, &mut self.include_ignored, "Include ignored files").changed() {
                     self.refresh();
                 }
             });
@@ -303,7 +303,7 @@ impl Dialog for RemoveDlg {
                     }
                 });
             });
-            ui.checkbox(&mut self.keep_local, "Keep local copies (only remove from the repository)");
+            crate::style::checkbox(ui, &mut self.keep_local, "Keep local copies (only remove from the repository)");
         });
         if ok {
             let mut a = sv(&["rm", "-r"]);
@@ -405,16 +405,16 @@ impl Dialog for IgnoreDlg {
         }
         super::form_body(ui, |ui| {
             style::group_box(ui, "Ignore Type", |ui| {
-                ui.radio_value(&mut self.kind, IgnoreType::Name, "Ignore item(s) by name");
-                ui.radio_value(&mut self.kind, IgnoreType::Extension, "Ignore by extension (*.ext)");
-                ui.checkbox(&mut self.recursive, "Match recursively (in all subfolders)");
+                crate::style::radio_value(ui, &mut self.kind, IgnoreType::Name, "Ignore item(s) by name");
+                crate::style::radio_value(ui, &mut self.kind, IgnoreType::Extension, "Ignore by extension (*.ext)");
+                crate::style::checkbox(ui, &mut self.recursive, "Match recursively (in all subfolders)");
             });
             style::group_box(ui, "Ignore File", |ui| {
-                ui.radio_value(&mut self.file, IgnoreFile::Root, ".gitignore in the repository root");
-                ui.radio_value(&mut self.file, IgnoreFile::Containing, ".gitignore in containing directories of items");
-                ui.radio_value(&mut self.file, IgnoreFile::Exclude, ".git/info/exclude");
+                crate::style::radio_value(ui, &mut self.file, IgnoreFile::Root, ".gitignore in the repository root");
+                crate::style::radio_value(ui, &mut self.file, IgnoreFile::Containing, ".gitignore in containing directories of items");
+                crate::style::radio_value(ui, &mut self.file, IgnoreFile::Exclude, ".git/info/exclude");
             });
-            ui.checkbox(&mut self.delete_from_index, "Delete from index (git rm --cached) if versioned");
+            crate::style::checkbox(ui, &mut self.delete_from_index, "Delete from index (git rm --cached) if versioned");
         });
         if ok {
             for p in &self.paths {
@@ -487,24 +487,24 @@ impl Dialog for CleanupDlg {
         }
         super::form_body(ui, |ui| {
             style::group_box(ui, "Clean Type", |ui| {
-                if ui.radio(self.untracked && !self.ignored, "Remove untracked files, keep ignored ones").clicked() {
+                if crate::style::radio(ui, self.untracked && !self.ignored, "Remove untracked files, keep ignored ones").clicked() {
                     self.untracked = true;
                     self.ignored = false;
                 }
-                if ui.radio(!self.untracked && self.ignored, "Remove ignored files only").clicked() {
+                if crate::style::radio(ui, !self.untracked && self.ignored, "Remove ignored files only").clicked() {
                     self.untracked = false;
                     self.ignored = true;
                 }
-                if ui.radio(self.untracked && self.ignored, "Remove untracked and ignored files").clicked() {
+                if crate::style::radio(ui, self.untracked && self.ignored, "Remove untracked and ignored files").clicked() {
                     self.untracked = true;
                     self.ignored = true;
                 }
-                ui.checkbox(&mut self.dirs, "Remove untracked directories");
-                ui.checkbox(&mut self.dry_run, "Dry run (only list what would be removed)");
+                crate::style::checkbox(ui, &mut self.dirs, "Remove untracked directories");
+                crate::style::checkbox(ui, &mut self.dry_run, "Dry run (only list what would be removed)");
             });
             style::group_box(ui, "Repository maintenance", |ui| {
-                ui.checkbox(&mut self.gc, "Run git gc (compress the repository)");
-                ui.checkbox(&mut self.prune, "Prune remote-tracking branches (git remote prune)");
+                crate::style::checkbox(ui, &mut self.gc, "Run git gc (compress the repository)");
+                crate::style::checkbox(ui, &mut self.prune, "Prune remote-tracking branches (git remote prune)");
             });
         });
         if ok {
@@ -564,7 +564,7 @@ impl Dialog for InitDlg {
         super::form_body(ui, |ui| {
             ui.label(format!("Create a new repository in\n{}", self.dir.display()));
             ui.add_space(6.0);
-            ui.checkbox(&mut self.bare, "Make it Bare (No working directories)");
+            crate::style::checkbox(ui, &mut self.bare, "Make it Bare (No working directories)");
             ui.horizontal(|ui| {
                 ui.label("Initial branch:");
                 ui.add(TextEdit::singleline(&mut self.branch).desired_width(160.0));
@@ -618,7 +618,7 @@ impl Dialog for About {
             ui.horizontal(|ui| {
                 crate::dialogs::launcher::paint_logo(ui, 64.0);
                 ui.vertical(|ui| {
-                    ui.label(RichText::new(crate::APP_NAME).heading().strong());
+                    ui.label(style::title(crate::APP_NAME, 20.0));
                     ui.label(format!("Version {} (macOS, {})", crate::VERSION, std::env::consts::ARCH));
                     ui.label(&self.git_version);
                 });
@@ -674,11 +674,11 @@ impl Dialog for AskPass {
         if self.yes_no {
             let mut act = Action::None;
             super::bottom_bar(ui, "ap_b", |ui| {
-                if style::button(ui, "No").clicked() {
-                    act = self.answer("no");
-                }
                 if style::default_button(ui, "Yes").clicked() {
                     act = self.answer("yes");
+                }
+                if style::button(ui, "No").clicked() {
+                    act = self.answer("no");
                 }
             });
             super::form_body(ui, |ui| {

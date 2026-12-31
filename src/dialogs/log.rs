@@ -10,15 +10,16 @@ use egui_extras::{Column, TableBuilder};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
+/// macOS system colours, one per graph lane.
 const LANE_COLORS: [Color32; 8] = [
-    Color32::from_rgb(0, 0, 255),
-    Color32::from_rgb(0, 160, 0),
-    Color32::from_rgb(255, 0, 0),
-    Color32::from_rgb(160, 0, 160),
-    Color32::from_rgb(0, 160, 160),
-    Color32::from_rgb(200, 120, 0),
-    Color32::from_rgb(100, 100, 100),
-    Color32::from_rgb(120, 60, 0),
+    Color32::from_rgb(0x00, 0x7a, 0xff), // systemBlue
+    Color32::from_rgb(0x28, 0xcd, 0x41), // systemGreen
+    Color32::from_rgb(0xff, 0x95, 0x00), // systemOrange
+    Color32::from_rgb(0xaf, 0x52, 0xde), // systemPurple
+    Color32::from_rgb(0x30, 0xb0, 0xc7), // systemTeal
+    Color32::from_rgb(0xff, 0x2d, 0x55), // systemPink
+    Color32::from_rgb(0x58, 0x56, 0xd6), // systemIndigo
+    Color32::from_rgb(0xa2, 0x84, 0x5e), // systemBrown
 ];
 
 #[derive(Clone, Default)]
@@ -383,10 +384,10 @@ impl Dialog for LogDlg {
                 ui.label("From:");
                 let bad = |s: &str| !s.trim().is_empty() && parse_day(s, false).is_none();
                 let df = bad(&self.date_from);
-                ui.add(egui::TextEdit::singleline(&mut self.date_from).hint_text("YYYY-MM-DD").desired_width(96.0).text_color_opt(df.then_some(egui::Color32::RED)));
+                ui.add(egui::TextEdit::singleline(&mut self.date_from).hint_text("YYYY-MM-DD").desired_width(96.0).text_color_opt(df.then_some(crate::style::TEXT_ERROR)));
                 ui.label("To:");
                 let dt = bad(&self.date_to);
-                ui.add(egui::TextEdit::singleline(&mut self.date_to).hint_text("YYYY-MM-DD").desired_width(96.0).text_color_opt(dt.then_some(egui::Color32::RED)));
+                ui.add(egui::TextEdit::singleline(&mut self.date_to).hint_text("YYYY-MM-DD").desired_width(96.0).text_color_opt(dt.then_some(crate::style::TEXT_ERROR)));
             });
         });
 
@@ -407,18 +408,15 @@ impl Dialog for LogDlg {
             ui,
             "log_bottom",
             |ui| {
-                reload |= ui.checkbox(&mut all, "All Branches").changed();
+                reload |= crate::style::checkbox(ui, &mut all, "All Branches").changed();
                 if has_path {
-                    reload |= ui.checkbox(&mut whole, "Show Whole Project").changed();
+                    reload |= crate::style::checkbox(ui, &mut whole, "Show Whole Project").changed();
                 }
-                reload |= ui.checkbox(&mut fp, "First parent only").changed();
+                reload |= crate::style::checkbox(ui, &mut fp, "First parent only").changed();
                 ui.add_space(12.0);
                 ui.label(&info);
             },
             |ui| {
-                if style::button(ui, "Help").clicked() {
-                    super::open_help(ui);
-                }
                 if style::default_button(ui, "OK").clicked() {
                     act = Action::Close;
                 }
@@ -467,6 +465,7 @@ impl Dialog for LogDlg {
                 let mut open: Option<ChangedFile> = None;
                 let hash = self.selected.and_then(|i| self.commits.get(i)).map(|c| c.hash.clone()).unwrap_or_default();
                 TableBuilder::new(ui)
+                    .striped(true)
                     .id_salt("log_files_tbl")
                     .resizable(true)
                     .sense(Sense::click())
@@ -598,7 +597,7 @@ impl Dialog for LogDlg {
         // ---------------- commit list (top)
         egui::CentralPanel::default().frame(egui::Frame::none()).show_inside(ui, |ui| {
             if let Some(e) = &self.error {
-                ui.colored_label(Color32::RED, e);
+                ui.colored_label(crate::style::TEXT_ERROR, e);
             }
             let mut clicked = None;
             let mut menu_act = Action::None;
@@ -611,6 +610,7 @@ impl Dialog for LogDlg {
                 ui.set_min_size(ui.available_size());
                 ui.spacing_mut().item_spacing.x = 6.0;
                 TableBuilder::new(ui)
+                    .striped(true)
                     .id_salt("log_tbl")
                     .resizable(true)
                     .sense(Sense::click())

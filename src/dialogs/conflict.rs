@@ -15,13 +15,14 @@ use egui::{Color32, RichText, Sense, Stroke, TextEdit};
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-const THEIRS_BG: Color32 = Color32::from_rgb(255, 246, 204);
-const MINE_BG: Color32 = Color32::from_rgb(221, 235, 255);
-const BASE_BG: Color32 = Color32::from_rgb(236, 236, 236);
-const UNRESOLVED_BG: Color32 = Color32::from_rgb(255, 222, 222);
-const RESOLVED_BG: Color32 = Color32::from_rgb(222, 245, 222);
-const UNRESOLVED_FG: Color32 = Color32::from_rgb(200, 0, 0);
-const RESOLVED_FG: Color32 = Color32::from_rgb(0, 128, 0);
+// macOS tinted fills: yellow / blue / gray / red / green
+const THEIRS_BG: Color32 = style::YELLOW_MUTED;
+const MINE_BG: Color32 = style::BLUE_MUTED;
+const BASE_BG: Color32 = Color32::from_rgb(0xf2, 0xf2, 0xf7);
+const UNRESOLVED_BG: Color32 = Color32::from_rgb(0xff, 0xf0, 0xef);
+const RESOLVED_BG: Color32 = style::SUCCESS_MUTED;
+const UNRESOLVED_FG: Color32 = crate::style::TEXT_ERROR;
+const RESOLVED_FG: Color32 = crate::style::TEXT_SUCCESS;
 const CONTEXT: usize = 4;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -461,9 +462,6 @@ impl ConflictDlg {
         let (mine, theirs) = if self.mine_is_ours { (&self.stages.ours, &self.stages.theirs) } else { (&self.stages.theirs, &self.stages.ours) };
         let (mine_state, theirs_state) = (self.side_state(mine), self.side_state(theirs));
         super::bottom_bar(ui, "cf_whole_b", |ui| {
-            if style::button(ui, "Help").clicked() {
-                super::open_help(ui);
-            }
             if style::button(ui, "Cancel").clicked() {
                 act = Action::Close;
             }
@@ -512,8 +510,9 @@ pub fn resolve_progress(root: &std::path::Path, paths: &[String], mine: bool) ->
 }
 
 fn text_block(ui: &mut egui::Ui, title: &str, text: &str, bg: Color32, selected: bool, hover: &str) -> egui::Response {
-    let stroke = if selected { Stroke::new(2.0_f32, style::ACCENT) } else { Stroke::new(1.0_f32, Color32::from_rgb(190, 190, 190)) };
+    let stroke = if selected { Stroke::new(2.0_f32, style::ACCENT) } else { Stroke::new(1.0_f32, style::BORDER) };
     let r = egui::Frame::none()
+        .rounding(style::RADIUS)
         .fill(bg)
         .stroke(stroke)
         .inner_margin(egui::Margin::same(5.0))
@@ -521,7 +520,7 @@ fn text_block(ui: &mut egui::Ui, title: &str, text: &str, bg: Color32, selected:
             ui.set_width(ui.available_width());
             // not justified: a justified layout drops the text's indentation
             ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                ui.label(RichText::new(title).small().strong().color(Color32::from_rgb(70, 70, 70)));
+                ui.label(RichText::new(title).small().family(style::semibold()).color(style::MUTED));
                 if text.is_empty() {
                     ui.label(RichText::new("(no lines)").italics().color(Color32::GRAY));
                 } else {
@@ -568,7 +567,7 @@ impl Dialog for ConflictDlg {
                 ui.label(msg);
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
-                    if style::button(ui, yes).clicked() {
+                    if style::destructive_button(ui, yes).clicked() {
                         self.confirm = None;
                         match c {
                             Confirm::DiscardAndClose => act = Action::Close,
@@ -643,19 +642,6 @@ impl Dialog for ConflictDlg {
                 }
             },
             |ui| {
-                if style::button(ui, "Help").clicked() {
-                    super::open_help(ui);
-                }
-                if style::button(ui, "Cancel").clicked() {
-                    if self.dirty {
-                        self.confirm = Some(Confirm::DiscardAndClose);
-                    } else {
-                        act = Action::Close;
-                    }
-                }
-                if style::button(ui, "Save").on_hover_text("⌘S — unresolved conflicts keep their markers").clicked() || (save_key && self.confirm.is_none()) {
-                    self.save();
-                }
                 let can_resolve = unresolved == 0;
                 let r = style::primary_button(ui, can_resolve, "Save and Mark as Resolved")
                     .on_disabled_hover_text("Resolve every conflict first (or Save to keep working later)");
@@ -663,6 +649,16 @@ impl Dialog for ConflictDlg {
                     match git::run(&self.root, &git::mark_resolved_args(&[self.path.clone()]).iter().map(|s| s.as_str()).collect::<Vec<_>>()) {
                         Ok(_) => act = self.after_resolved(),
                         Err(e) => self.error = Some(e.to_string()),
+                    }
+                }
+                if style::button(ui, "Save").on_hover_text("⌘S — unresolved conflicts keep their markers").clicked() || (save_key && self.confirm.is_none()) {
+                    self.save();
+                }
+                if style::button(ui, "Cancel").clicked() {
+                    if self.dirty {
+                        self.confirm = Some(Confirm::DiscardAndClose);
+                    } else {
+                        act = Action::Close;
                     }
                 }
             },
@@ -691,8 +687,10 @@ impl Dialog for ConflictDlg {
                         Seg::Conflict(h) => {
                             k += 1;
                             let resolved = h.choice != Choice::Unresolved;
-                            let border = if current == Some(i) { style::ACCENT } else if resolved { Color32::from_rgb(90, 170, 90) } else { Color32::from_rgb(220, 60, 60) };
-                            let resp = egui::Frame::none().stroke(Stroke::new(2.0_f32, border)).inner_margin(egui::Margin::same(6.0)).show(ui, |ui| {
+                            // the frame eases from red to green as the conflict gets resolved
+                            let t = ui.ctx().animate_bool_with_time(egui::Id::new(("hunk", i)), resolved, style::anim(0.2));
+                            let border = if current == Some(i) { style::ACCENT } else { lerp_color(style::ERROR, style::SUCCESS, t) };
+                            let resp = egui::Frame::none().fill(Color32::WHITE).rounding(style::RADIUS_CONTAINER).stroke(Stroke::new(1.5_f32, border)).inner_margin(egui::Margin::same(10.0)).show(ui, |ui| {
                                 ui.set_width(ui.available_width());
                                 let (mine, theirs) = if mine_is_ours { (h.ours.clone(), h.theirs.clone()) } else { (h.theirs.clone(), h.ours.clone()) };
                                 let before = h.choice;
@@ -745,9 +743,9 @@ impl Dialog for ConflictDlg {
                                 }
                                 // merged result
                                 let bg = if resolved { RESOLVED_BG } else { UNRESOLVED_BG };
-                                egui::Frame::none().fill(bg).stroke(Stroke::new(1.0_f32, Color32::from_rgb(190, 190, 190))).inner_margin(egui::Margin::same(5.0)).show(ui, |ui| {
+                                egui::Frame::none().fill(bg).rounding(style::RADIUS).stroke(Stroke::new(1.0_f32, style::BORDER)).inner_margin(egui::Margin::same(6.0)).show(ui, |ui| {
                                     ui.set_width(ui.available_width());
-                                    ui.label(RichText::new("Merged").small().strong().color(Color32::from_rgb(70, 70, 70)));
+                                    ui.label(RichText::new("Merged").small().family(style::semibold()).color(style::MUTED));
                                     match h.choice {
                                         Choice::Unresolved => {
                                             ui.label(RichText::new("Not resolved yet — choose a side above, or click a text block. If you Save now the conflict markers stay in the file.").italics().color(UNRESOLVED_FG));
@@ -791,8 +789,13 @@ impl Dialog for ConflictDlg {
     }
 }
 
+fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
+    let l = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
+    Color32::from_rgb(l(a.r(), b.r()), l(a.g(), b.g()), l(a.b(), b.b()))
+}
+
 fn chip(ui: &mut egui::Ui, bg: Color32, text: &str) {
-    egui::Frame::none().fill(bg).stroke(Stroke::new(1.0_f32, Color32::from_rgb(180, 180, 180))).inner_margin(egui::Margin::symmetric(6.0, 2.0)).show(ui, |ui| {
+    egui::Frame::none().fill(bg).rounding(10.0).inner_margin(egui::Margin::symmetric(8.0, 2.0)).show(ui, |ui| {
         ui.label(text);
     });
 }

@@ -66,11 +66,11 @@ impl RefPicker {
         style::group_box(ui, title, |ui| {
             egui::Grid::new(title).num_columns(2).spacing([8.0, 8.0]).show(ui, |ui| {
                 if self.allow_head {
-                    ui.radio_value(&mut self.kind, BaseKind::Head, "HEAD");
+                    crate::style::radio_value(ui, &mut self.kind, BaseKind::Head, "HEAD");
                     ui.label("");
                     ui.end_row();
                 }
-                ui.radio_value(&mut self.kind, BaseKind::Branch, "Branch");
+                crate::style::radio_value(ui, &mut self.kind, BaseKind::Branch, "Branch");
                 ui.add_enabled_ui(self.kind == BaseKind::Branch, |ui| {
                     egui::ComboBox::from_id_salt(format!("{title}_b")).selected_text(self.branch.clone()).width(300.0).show_ui(ui, |ui| {
                         for b in &self.branches {
@@ -79,7 +79,7 @@ impl RefPicker {
                     });
                 });
                 ui.end_row();
-                ui.radio_value(&mut self.kind, BaseKind::Tag, "Tag");
+                crate::style::radio_value(ui, &mut self.kind, BaseKind::Tag, "Tag");
                 ui.add_enabled_ui(self.kind == BaseKind::Tag, |ui| {
                     egui::ComboBox::from_id_salt(format!("{title}_t")).selected_text(self.tag.clone()).width(300.0).show_ui(ui, |ui| {
                         for t in &self.tags {
@@ -88,7 +88,7 @@ impl RefPicker {
                     });
                 });
                 ui.end_row();
-                ui.radio_value(&mut self.kind, BaseKind::Commit, "Commit");
+                crate::style::radio_value(ui, &mut self.kind, BaseKind::Commit, "Commit");
                 ui.add_enabled(self.kind == BaseKind::Commit, TextEdit::singleline(&mut self.commit).desired_width(300.0).hint_text("SHA-1 or any revision"));
                 ui.end_row();
             });
@@ -136,9 +136,9 @@ impl Dialog for BranchDlg {
             self.base.ui(ui, "Base On");
             style::group_box(ui, "Options", |ui| {
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.track, "Track");
-                    ui.checkbox(&mut self.force, "Force");
-                    ui.checkbox(&mut self.switch, "Switch to new branch");
+                    crate::style::checkbox(ui, &mut self.track, "Track");
+                    crate::style::checkbox(ui, &mut self.force, "Force");
+                    crate::style::checkbox(ui, &mut self.switch, "Switch to new branch");
                 });
             });
             style::group_box(ui, "Description", |ui| {
@@ -208,8 +208,8 @@ impl Dialog for TagDlg {
             self.base.ui(ui, "Base On");
             style::group_box(ui, "Options", |ui| {
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.force, "Force");
-                    ui.checkbox(&mut self.sign, "Sign");
+                    crate::style::checkbox(ui, &mut self.force, "Force");
+                    crate::style::checkbox(ui, &mut self.sign, "Sign");
                 });
             });
             style::group_box(ui, "Message", |ui| {
@@ -278,14 +278,14 @@ impl Dialog for SwitchDlg {
             self.target.ui(ui, "Switch To");
             style::group_box(ui, "Option", |ui| {
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.create, "Create New Branch");
+                    crate::style::checkbox(ui, &mut self.create, "Create New Branch");
                     ui.add_enabled(self.create, TextEdit::singleline(&mut self.new_name).desired_width(240.0));
                 });
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.force, "Force");
-                    ui.checkbox(&mut self.track, "Track");
-                    ui.checkbox(&mut self.override_existing, "Override branch if exists");
-                    ui.checkbox(&mut self.merge, "Merge");
+                    crate::style::checkbox(ui, &mut self.force, "Force");
+                    crate::style::checkbox(ui, &mut self.track, "Track");
+                    crate::style::checkbox(ui, &mut self.override_existing, "Override branch if exists");
+                    crate::style::checkbox(ui, &mut self.merge, "Merge");
                 });
             });
         });
@@ -351,10 +351,10 @@ impl Dialog for MergeDlg {
             self.from.ui(ui, "From");
             style::group_box(ui, "Option", |ui| {
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.squash, "Squash");
-                    ui.checkbox(&mut self.no_ff, "No Fast Forward");
-                    ui.checkbox(&mut self.no_commit, "No Commit");
-                    ui.checkbox(&mut self.log, "Log Message");
+                    crate::style::checkbox(ui, &mut self.squash, "Squash");
+                    crate::style::checkbox(ui, &mut self.no_ff, "No Fast Forward");
+                    crate::style::checkbox(ui, &mut self.no_commit, "No Commit");
+                    crate::style::checkbox(ui, &mut self.log, "Log Message");
                 });
                 ui.horizontal(|ui| {
                     ui.label("Merge Strategy");
@@ -431,9 +431,9 @@ impl Dialog for StashSaveDlg {
                 ui.add(TextEdit::singleline(&mut self.message).desired_width(340.0));
             });
             style::group_box(ui, "Options", |ui| {
-                ui.checkbox(&mut self.untracked, "Include untracked");
-                ui.checkbox(&mut self.all, "--all (includes ignored files)");
-                ui.checkbox(&mut self.keep_index, "Keep index");
+                crate::style::checkbox(ui, &mut self.untracked, "Include untracked");
+                crate::style::checkbox(ui, &mut self.all, "--all (includes ignored files)");
+                crate::style::checkbox(ui, &mut self.keep_index, "Keep index");
             });
         });
         if ok {

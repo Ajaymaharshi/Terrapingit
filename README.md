@@ -1,4 +1,4 @@
-# TerrapinSvn
+# TerrapinGit
 
 A TortoiseGit-style Git client for **macOS on Apple Silicon**, written in Rust.
 
@@ -128,7 +128,7 @@ Conflicts work as in TortoiseSVN / TortoiseGit:
 - An ad-hoc signed build works on your own Mac. To give the app to other people you need a Developer ID certificate and notarization.
 - Not implemented yet (TortoiseGit extras with no TortoiseSVN counterpart): Rebase dialog, Bisect, Submodule add/sync dialogs, Reflog view, SVN bridge.
 - PuTTY options are left out because macOS uses OpenSSH keys from `~/.ssh` and the ssh-agent.
-- The dialogs keep TortoiseGit's layouts but use a lighter, cleaner theme with the macOS Helvetica Neue font. For the classic Windows look, set the font file to Tahoma in Settings › General.
+- The dialogs keep TortoiseGit's layouts but look and behave like a Mac app, following Apple's interface guidelines (via the [apple-design skill](https://github.com/emilkowalski/skills)): the system font (SF) with Apple's size-specific tracking, macOS system colours, white push buttons with the blue default button on the right and a round Help button at the bottom left, blue-filled checkboxes and radio buttons, Finder-style striped lists, and controls that react the moment they are pressed. Animations are short and turn off when *Reduce Motion* is on; borders and text get stronger with *Increase Contrast* (System Settings › Accessibility › Display). A font file set in Settings › General replaces the system font. Away from macOS the embedded Figtree font (SIL OFL, `assets/fonts/`) is used instead.
 
 ## Project layout
 

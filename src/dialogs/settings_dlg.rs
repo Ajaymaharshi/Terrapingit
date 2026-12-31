@@ -214,7 +214,7 @@ impl SettingsDlg {
     fn page_ui(&mut self, ui: &mut egui::Ui) {
         match self.page {
             Page::General => {
-                ui.heading("General");
+                ui.label(style::title("General", 20.0));
                 ui.add_space(6.0);
                 style::group_box(ui, "Git", |ui| {
                     ui.horizontal(|ui| {
@@ -231,7 +231,7 @@ impl SettingsDlg {
                     });
                     ui.horizontal(|ui| {
                         ui.label("UI font file:");
-                        ui.add(TextEdit::singleline(&mut self.s.ui_font).desired_width(300.0).hint_text("default: Helvetica Neue  (Tahoma for the classic look: /System/Library/Fonts/Supplemental/Tahoma.ttf)"));
+                        ui.add(TextEdit::singleline(&mut self.s.ui_font).desired_width(300.0).hint_text("default: the system font (SF). Any .ttf / .otf path overrides it"));
                     });
                     ui.horizontal(|ui| {
                         ui.label("Language:");
@@ -242,7 +242,7 @@ impl SettingsDlg {
                 });
             }
             Page::Dialogs1 => {
-                ui.heading("Dialogs 1");
+                ui.label(style::title("Dialogs 1", 20.0));
                 ui.add_space(6.0);
                 style::group_box(ui, "Log Dialog", |ui| {
                     ui.horizontal(|ui| {
@@ -251,14 +251,14 @@ impl SettingsDlg {
                     });
                 });
                 style::group_box(ui, "Commit Dialog", |ui| {
-                    ui.checkbox(&mut self.s.show_unversioned, "Show unversioned files by default");
+                    crate::style::checkbox(ui, &mut self.s.show_unversioned, "Show unversioned files by default");
                     ui.horizontal(|ui| {
                         ui.label("Border for commit message (characters):");
                         ui.add(egui::DragValue::new(&mut self.s.commit_message_width).range(40..=200));
                     });
                 });
                 style::group_box(ui, "Progress Dialog", |ui| {
-                    ui.checkbox(&mut self.s.auto_close_progress, "Auto-close if no errors");
+                    crate::style::checkbox(ui, &mut self.s.auto_close_progress, "Auto-close if no errors");
                 });
                 ui.horizontal(|ui| {
                     if style::button(ui, "Clear recent URLs").clicked() {
@@ -270,7 +270,7 @@ impl SettingsDlg {
                 });
             }
             Page::Colors => {
-                ui.heading("Colors");
+                ui.label(style::title("Colors", 20.0));
                 ui.add_space(6.0);
                 style::group_box(ui, "File status colors (lists)", |ui| {
                     for st in [git::FileStatus::Modified, git::FileStatus::Added, git::FileStatus::Deleted, git::FileStatus::Renamed, git::FileStatus::Conflicted, git::FileStatus::Unversioned] {
@@ -289,7 +289,7 @@ impl SettingsDlg {
                 });
             }
             Page::Finder => {
-                ui.heading("Finder Integration");
+                ui.label(style::title("Finder Integration", 20.0));
                 ui.add_space(6.0);
                 let (bundled, enabled, agent) = *self.finder_state.get_or_insert_with(|| {
                     let b = super::finder::extension_bundled();
@@ -346,15 +346,15 @@ impl SettingsDlg {
                 });
             }
             Page::Git => {
-                ui.heading("Git");
+                ui.label(style::title("Git", 20.0));
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     ui.label("Config source:");
                     let before = self.scope_local;
                     ui.add_enabled_ui(self.root.is_some(), |ui| {
-                        ui.radio_value(&mut self.scope_local, true, "Local");
+                        crate::style::radio_value(ui, &mut self.scope_local, true, "Local");
                     });
-                    ui.radio_value(&mut self.scope_local, false, "Global");
+                    crate::style::radio_value(ui, &mut self.scope_local, false, "Global");
                     if before != self.scope_local {
                         self.save_git();
                         self.load_git();
@@ -402,7 +402,7 @@ impl SettingsDlg {
                 });
             }
             Page::Remote => {
-                ui.heading("Remote");
+                ui.label(style::title("Remote", 20.0));
                 ui.add_space(6.0);
                 if self.root.is_none() {
                     ui.label("Open Settings from inside a repository to manage its remotes.");
@@ -439,7 +439,7 @@ impl SettingsDlg {
                             });
                             ui.end_row();
                             ui.label("");
-                            ui.checkbox(&mut self.r_prune, "Prune");
+                            crate::style::checkbox(ui, &mut self.r_prune, "Prune");
                             ui.end_row();
                         });
                         ui.horizontal(|ui| {
@@ -468,7 +468,7 @@ impl SettingsDlg {
                 });
             }
             Page::Credential => {
-                ui.heading("Credential");
+                ui.label(style::title("Credential", 20.0));
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     ui.label("Credential helper:");
@@ -481,11 +481,11 @@ impl SettingsDlg {
                 ui.label(RichText::new(format!("Saved to the {} configuration.", if self.scope() == "--local" { "local" } else { "global" })).small());
             }
             Page::DiffViewer => {
-                ui.heading("Diff Viewer");
+                ui.label(style::title("Diff Viewer", 20.0));
                 ui.add_space(6.0);
                 style::group_box(ui, "Configure the program used for comparing different revisions of files", |ui| {
-                    ui.radio_value(&mut self.use_external, false, "TerrapinMerge (built in)");
-                    ui.radio_value(&mut self.use_external, true, "External");
+                    crate::style::radio_value(ui, &mut self.use_external, false, "TerrapinMerge (built in)");
+                    crate::style::radio_value(ui, &mut self.use_external, true, "External");
                     ui.add_enabled(self.use_external, TextEdit::singleline(&mut self.s.external_diff).desired_width(f32::INFINITY).hint_text("e.g. opendiff %base %mine"));
                     ui.add_enabled_ui(self.use_external, |ui| {
                         ui.horizontal_wrapped(|ui| {
@@ -507,7 +507,7 @@ impl SettingsDlg {
                 });
             }
             Page::Advanced => {
-                ui.heading("Advanced");
+                ui.label(style::title("Advanced", 20.0));
                 ui.add_space(6.0);
                 ui.label(format!("Settings file: {}", Settings::file().display()));
                 if style::button(ui, "Open settings file").clicked() {
@@ -533,21 +533,18 @@ impl Dialog for SettingsDlg {
     fn ui(&mut self, ui: &mut egui::Ui) -> Action {
         let mut act = Action::None;
         super::bottom_bar(ui, "set_b", |ui| {
-            if style::button(ui, "Help").clicked() {
-                super::open_help(ui);
-            }
-            if style::button(ui, "Apply").clicked() {
-                self.apply();
-            }
-            if style::button(ui, "Cancel").clicked() {
-                act = Action::Close;
-            }
             if style::default_button(ui, "OK").clicked() {
                 self.apply();
                 act = Action::Close;
             }
+            if style::button(ui, "Cancel").clicked() {
+                act = Action::Close;
+            }
+            if style::button(ui, "Apply").clicked() {
+                self.apply();
+            }
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                ui.label(RichText::new(&self.status).color(egui::Color32::DARK_GRAY));
+                ui.label(RichText::new(&self.status).color(style::MUTED));
             });
         });
         egui::SidePanel::left("set_tree").resizable(false).exact_width(180.0).frame(style::list_frame().inner_margin(egui::Margin::same(4.0))).show_inside(ui, |ui| {

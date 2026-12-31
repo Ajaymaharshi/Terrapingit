@@ -242,15 +242,12 @@ impl Dialog for BrowserDlg {
 
         // ---------------- bottom
         super::bottom_bar(ui, "rb_b", |ui| {
-            if style::button(ui, "Help").clicked() {
-                super::open_help(ui);
-            }
             if style::default_button(ui, "OK").clicked() {
                 act = Action::Close;
             }
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 if let Some(e) = &self.error {
-                    ui.colored_label(egui::Color32::from_rgb(200, 0, 0), e);
+                    ui.colored_label(crate::style::TEXT_ERROR, e);
                 } else {
                     let n = self.tree.get(&self.cwd).map(|v| v.len()).unwrap_or(0);
                     ui.label(RichText::new(format!("{n} item(s) at {}", self.rev)).color(style::MUTED));
@@ -289,7 +286,7 @@ impl Dialog for BrowserDlg {
                 let row_h = ui.text_style_height(&egui::TextStyle::Body) + 8.0;
                 let up = !self.cwd.is_empty();
                 TableBuilder::new(ui)
-                    .striped(false)
+                    .striped(true)
                     .resizable(true)
                     .sense(Sense::click())
                     .auto_shrink([false, false])

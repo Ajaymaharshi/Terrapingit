@@ -236,7 +236,7 @@ impl Dialog for Progress {
                 ui.label(format!("Abort the {} and go back to the state before it started?\nConflict resolutions made so far will be lost.", op.label().to_lowercase()));
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    if style::button(ui, &format!("Abort {}", op.label())).clicked() {
+                    if style::destructive_button(ui, &format!("Abort {}", op.label())).clicked() {
                         self.confirm_abort = false;
                         if let Some(a) = op.abort_args() {
                             act = Action::Replace(Box::new(Progress::new(self.root.clone(), &format!("Abort {}", op.label()), vec![a])));
@@ -254,27 +254,22 @@ impl Dialog for Progress {
             .show_separator_line(false)
             .show_inside(ui, |ui| {
                 // progress bar + status text
-                let frac = match state {
-                    State::Running => {
-                        let t = self.started.elapsed().as_secs_f32();
-                        (t * 0.6).fract()
-                    }
-                    _ => 1.0,
-                };
                 let bar_color = match state {
-                    State::Running | State::Success => Color32::from_rgb(6, 176, 37),
-                    _ => Color32::from_rgb(218, 38, 38),
+                    State::Running => crate::style::ACCENT,
+                    State::Success => crate::style::SUCCESS,
+                    _ => crate::style::ERROR,
                 };
                 if !conflicts.is_empty() {
                     // like TortoiseGit: say which files conflict and offer to resolve them
                     egui::Frame::none()
-                        .fill(Color32::from_rgb(255, 236, 236))
-                        .stroke(egui::Stroke::new(1.0_f32, Color32::from_rgb(220, 80, 80)))
-                        .inner_margin(egui::Margin::same(6.0))
+                        .fill(egui::Color32::from_rgb(0xff, 0xec, 0xe9))
+                        .stroke(egui::Stroke::new(1.0_f32, crate::style::ERROR_MUTED))
+                        .rounding(crate::style::RADIUS_ELEMENT)
+                        .inner_margin(egui::Margin::same(10.0))
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             let what = if op == git::Operation::None { String::new() } else { format!(" — {} stopped", op.label().to_lowercase()) };
-                            ui.label(RichText::new(format!("⚠ {} file(s) have conflicts{what}. Click a file to edit its conflicts:", conflicts.len())).color(Color32::from_rgb(200, 0, 0)).strong());
+                            ui.label(RichText::new(format!("⚠ {} file(s) have conflicts{what}. Click a file to edit its conflicts:", conflicts.len())).color(crate::style::TEXT_ERROR).strong());
                             egui::ScrollArea::vertical().max_height(90.0).show(ui, |ui| {
                                 for c in &conflicts {
                                     if style::link(ui, c).on_hover_text("Edit conflicts").clicked() {
@@ -285,7 +280,7 @@ impl Dialog for Progress {
                         });
                     ui.add_space(4.0);
                 }
-                ui.add(egui::ProgressBar::new(frac).fill(bar_color).desired_height(14.0).rounding(0.0));
+                progress_bar(ui, state == State::Running, self.started.elapsed().as_secs_f32(), bar_color);
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     if state == State::Success && conflicts.is_empty() {
@@ -353,13 +348,36 @@ impl Dialog for Progress {
                             Kind::Cmd => t.color(Color32::from_rgb(0, 0, 200)).strong(),
                             Kind::Out => t.color(Color32::BLACK),
                             Kind::Err => t.color(Color32::from_rgb(90, 90, 90)),
-                            Kind::Ok => t.color(Color32::from_rgb(0, 128, 0)).strong(),
-                            Kind::Fail => t.color(Color32::from_rgb(200, 0, 0)).strong(),
+                            Kind::Ok => t.color(crate::style::TEXT_SUCCESS).strong(),
+                            Kind::Fail => t.color(crate::style::TEXT_ERROR).strong(),
                         };
                         ui.add(egui::Label::new(t).extend());
                     }
                 });
             });
         act
+    }
+}
+
+/// Thin rounded progress bar. While running it is indeterminate: a segment
+/// glides back and forth (eased, never jumping). When the command finishes the
+/// bar fills in the result colour. With Reduce Motion it stays still.
+fn progress_bar(ui: &mut egui::Ui, running: bool, t: f32, color: Color32) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 6.0), egui::Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(rect, 3.0, crate::style::BORDER_CONTROL);
+    let done = ui.ctx().animate_bool_with_time(ui.id().with("pb_done"), !running, crate::style::anim(0.25));
+    if running && !crate::style::a11y().reduce_motion {
+        ui.ctx().request_repaint();
+        let w = rect.width() * 0.3;
+        // smooth ping-pong: cosine ease, 1.6 s per sweep
+        let phase = 0.5 - 0.5 * (t * std::f32::consts::PI / 1.6).cos();
+        let x = rect.left() + (rect.width() - w) * phase;
+        p.rect_filled(egui::Rect::from_min_size(egui::pos2(x, rect.top()), egui::vec2(w, rect.height())), 3.0, color);
+    } else if running {
+        p.rect_filled(rect, 3.0, color.gamma_multiply(0.35));
+    } else {
+        let w = rect.width() * done.max(0.3);
+        p.rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(w, rect.height())), 3.0, color);
     }
 }

@@ -337,7 +337,18 @@ pub fn bottom_bar<R>(ui: &mut egui::Ui, id: &str, add: impl FnOnce(&mut egui::Ui
     egui::TopBottomPanel::bottom(egui::Id::new(id))
         .frame(egui::Frame::none().fill(style::DIALOG_BG).inner_margin(egui::Margin { left: 0.0, right: 0.0, top: 8.0, bottom: 0.0 }))
         .show_separator_line(false)
-        .show_inside(ui, |ui| ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), add).inner)
+        .show_inside(ui, |ui| {
+            // macOS order: round Help button at the far left, the dialog's
+            // buttons on the right with the default button rightmost
+            ui.horizontal(|ui| {
+                if style::help_button(ui).clicked() {
+                    open_help(ui);
+                }
+                ui.add_space(4.0);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), add).inner
+            })
+            .inner
+        })
         .inner
 }
 
@@ -351,7 +362,14 @@ pub fn bottom_two_rows<R>(ui: &mut egui::Ui, id: &str, options: impl FnOnce(&mut
         .show_inside(ui, |ui| {
             ui.horizontal_wrapped(|ui| options(ui));
             ui.add_space(2.0);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), buttons).inner
+            ui.horizontal(|ui| {
+                if style::help_button(ui).clicked() {
+                    open_help(ui);
+                }
+                ui.add_space(4.0);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), buttons).inner
+            })
+            .inner
         })
         .inner
 }
@@ -359,13 +377,11 @@ pub fn bottom_two_rows<R>(ui: &mut egui::Ui, id: &str, options: impl FnOnce(&mut
 /// OK / Cancel / Help row. Returns (ok, cancel).
 pub fn ok_cancel_help(ui: &mut egui::Ui, id: &str, ok_label: &str, ok_enabled: bool) -> (bool, bool) {
     bottom_bar(ui, id, |ui| {
-        if style::button(ui, "Help").clicked() {
-            open_help(ui);
-        }
-        let cancel = style::button(ui, "Cancel").clicked();
+        // right to left: the default button first, so it sits rightmost
         let ok = style::primary_button(ui, ok_enabled, ok_label)
             .clicked()
             || (ok_enabled && ui.input(|i| i.key_pressed(egui::Key::Enter) && i.modifiers.command));
+        let cancel = style::button(ui, "Cancel").clicked();
         (ok, cancel)
     })
 }

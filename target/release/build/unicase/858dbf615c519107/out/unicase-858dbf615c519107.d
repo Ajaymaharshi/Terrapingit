@@ -1,0 +1,10 @@
+/Users/ajaymaharshi/Downloads/TerrapinGit 5/target/release/build/unicase/858dbf615c519107/out/unicase-858dbf615c519107.d: /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/lib.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/ascii.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/unicode/mod.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/unicode/map.rs
+
+/Users/ajaymaharshi/Downloads/TerrapinGit 5/target/release/build/unicase/858dbf615c519107/out/libunicase-858dbf615c519107.rlib: /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/lib.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/ascii.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/unicode/mod.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/unicode/map.rs
+
+/Users/ajaymaharshi/Downloads/TerrapinGit 5/target/release/build/unicase/858dbf615c519107/out/libunicase-858dbf615c519107.rmeta: /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/lib.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/ascii.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/unicode/mod.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/unicode/map.rs
+
+/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/lib.rs:
+/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/ascii.rs:
+/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/unicode/mod.rs:
+/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicase-2.10.0/src/unicode/map.rs:

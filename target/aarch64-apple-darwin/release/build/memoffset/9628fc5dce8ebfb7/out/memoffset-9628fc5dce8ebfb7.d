@@ -1,0 +1,10 @@
+/Users/ajaymaharshi/Downloads/TerrapinGit 5/target/aarch64-apple-darwin/release/build/memoffset/9628fc5dce8ebfb7/out/memoffset-9628fc5dce8ebfb7.d: /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/lib.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/raw_field.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/offset_of.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/span_of.rs
+
+/Users/ajaymaharshi/Downloads/TerrapinGit 5/target/aarch64-apple-darwin/release/build/memoffset/9628fc5dce8ebfb7/out/libmemoffset-9628fc5dce8ebfb7.rlib: /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/lib.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/raw_field.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/offset_of.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/span_of.rs
+
+/Users/ajaymaharshi/Downloads/TerrapinGit 5/target/aarch64-apple-darwin/release/build/memoffset/9628fc5dce8ebfb7/out/libmemoffset-9628fc5dce8ebfb7.rmeta: /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/lib.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/raw_field.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/offset_of.rs /Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/span_of.rs
+
+/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/lib.rs:
+/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/raw_field.rs:
+/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/offset_of.rs:
+/Users/ajaymaharshi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memoffset-0.9.1/src/span_of.rs:

@@ -1,4 +1,4 @@
-# TerrapinGit
+# TerrapinSvn
 
 A TortoiseGit-style Git client for **macOS on Apple Silicon**, written in Rust.
 
